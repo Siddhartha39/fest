@@ -804,8 +804,8 @@ export function NevermoreScene({
       scene.add(pivot);
     });
 
-    // Left & Right 3-Story Haunted Manor Wings (x = ±24.0, width 36.0 -> flush at x = ±6.0 outside Foyer, touching both screen edges!)
-    [-24.0, 24.0].forEach((wx) => {
+    // Left & Right 3-Story Haunted Manor Wings (x = ±24.35, width 36.0 -> inner faces at x = ±6.35, avoiding z-fighting with Foyer x = ±6.0!)
+    [-24.35, 24.35].forEach((wx) => {
       const wing = new THREE.Mesh(new THREE.BoxGeometry(36.0, 14.2, 12), stoneExteriorMat);
       wing.position.set(wx, 7.1, -4);
       const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(25.5, 9.2, 4), slateRoofMat);
@@ -1223,7 +1223,7 @@ export function NevermoreScene({
     switchLever.rotation.z = -0.68; // Down = OFF
     switchLever.userData = { isSwitch: true };
     const switchLed = new THREE.Mesh(switchLedGeo, switchLedMat);
-    switchLed.position.set(0.18, 0.72, 0.45);
+    switchLed.position.set(0.18, 0.86, 0.58);
     switchLed.userData = { isSwitch: true };
 
     switchGroup.add(switchBox, switchFace, switchLever, switchLed);
