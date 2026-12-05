@@ -244,6 +244,38 @@ function createPosterTexture(spec: PosterSpec): THREE.CanvasTexture {
   return texture;
 }
 
+function createSwitchboardTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 640;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#1c1512";
+  ctx.fillRect(0, 0, 512, 640);
+
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(16, 16, 480, 608);
+
+  ctx.fillStyle = "#d4af37";
+  ctx.font = "bold 34px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("MAIN POWER", 256, 86);
+  ctx.fillText("SWITCHBOARD", 256, 128);
+
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(48, 165, 416, 360);
+
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "bold 24px monospace";
+  ctx.fillText("CLICK LEVER", 256, 575);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createDoorSignTexture(title: string, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -591,12 +623,63 @@ export function NevermoreScene({
     });
 
     // =========================================================================
-    // 3. HAUNTED HOGWARTS / HORROR GOTHIC MANOR EXTERIOR (Turrets, Spires, Gables & Dead Trees)
+    // 3. HAUNTED HOGWARTS / HORROR GOTHIC MANOR EXTERIOR (Brighter + Fountains + Statues + Benches)
     // =========================================================================
-    // Single exterior moonlight directional light for dramatic gothic shadows without lag
-    const exteriorMoonLight = new THREE.DirectionalLight("#94a3b8", 1.35);
-    exteriorMoonLight.position.set(-18, 28, 30);
+    // Brighter moonlight directional light so the full castle & turrets pop clearly
+    const exteriorMoonLight = new THREE.DirectionalLight("#dbeafe", 2.35);
+    exteriorMoonLight.position.set(-18, 28, 36);
     scene.add(exteriorMoonLight);
+
+    // Beautiful Courtyard Objects: Tiered Stone Fountains, Stone Benches & Gargoyle Pedestals
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: "#0ea5e9",
+      emissive: "#0284c7",
+      emissiveIntensity: 0.45,
+      roughness: 0.1,
+      metalness: 0.6,
+    });
+    disposables.push(waterMat);
+
+    [-11.5, 11.5].forEach((fx) => {
+      // Tiered Gothic Stone Fountain on each side of the garden
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.7, 0.65, 16), trimStoneMat);
+      basin.position.set(fx, 0.32, 20);
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.12, 16), waterMat);
+      water.position.set(fx, 0.62, 20);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 1.8, 10), trimStoneMat);
+      stem.position.set(fx, 1.4, 20);
+      const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.45, 0.45, 14), trimStoneMat);
+      topBowl.position.set(fx, 2.35, 20);
+      const spireJet = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8), waterMat);
+      spireJet.position.set(fx, 2.95, 20);
+      scene.add(basin, water, stem, topBowl, spireJet);
+      disposables.push(basin.geometry, water.geometry, stem.geometry, topBowl.geometry, spireJet.geometry);
+
+      // Stone Garden Benches along the walkway
+      [15, 27].forEach((bz) => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 2.4), trimStoneMat);
+        seat.position.set(fx < 0 ? -5.8 : 5.8, 0.55, bz);
+        const legA = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.25), trimStoneMat);
+        legA.position.set(fx < 0 ? -5.8 : 5.8, 0.25, bz - 0.85);
+        const legB = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.25), trimStoneMat);
+        legB.position.set(fx < 0 ? -5.8 : 5.8, 0.25, bz + 0.85);
+        scene.add(seat, legA, legB);
+        disposables.push(seat.geometry, legA.geometry, legB.geometry);
+      });
+    });
+
+    // Carved Stone Owl/Gargoyle Pedestals flanking the Front Portico Steps
+    [-4.6, 4.6].forEach((sx) => {
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 1.1), trimStoneMat);
+      ped.position.set(sx, 0.9, 6.2);
+      const statueBody = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), stoneExteriorMat);
+      statueBody.position.set(sx, 2.35, 6.2);
+      const statueOrb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), flameMat);
+      statueOrb.position.set(sx, 3.05, 6.2);
+      scene.add(ped, statueBody, statueOrb);
+      flames.push(statueOrb);
+      disposables.push(ped.geometry, statueBody.geometry, statueOrb.geometry);
+    });
 
     // Grand Central Keep & Steep Witch-Hat Spire (upper section above doorway y = 5.6..21)
     const towerUpper = new THREE.Mesh(new THREE.BoxGeometry(10, 15.4, 10), stoneExteriorMat);
@@ -721,8 +804,8 @@ export function NevermoreScene({
       scene.add(pivot);
     });
 
-    // Left & Right 3-Story Haunted Manor Wings + Steep Gothic Gables + Lancet Windows
-    [-13.8, 13.8].forEach((wx) => {
+    // Left & Right 3-Story Haunted Manor Wings (x = ±14.8, width 17.5 -> flush at x = ±6.05 outside Foyer!)
+    [-14.8, 14.8].forEach((wx) => {
       const wing = new THREE.Mesh(new THREE.BoxGeometry(17.5, 13.5, 12), stoneExteriorMat);
       wing.position.set(wx, 6.75, -4);
       const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(13.2, 8.5, 4), slateRoofMat);
@@ -1035,7 +1118,7 @@ export function NevermoreScene({
     addChandelier(0, 7.5, -10, 38);
     const p0Tex = createPosterTexture(HOUSE_POSTERS[0]);
     disposables.push(p0Tex);
-    addWallFrame(-5.85, 3.1, -10, Math.PI / 2, p0Tex, 2.5, 3.3);
+    addWallFrame(-5.85, 3.1, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
     addWallFrame(0, 3.3, -23.8, 0, dormTex, 4.4, 2.8);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
@@ -1109,32 +1192,44 @@ export function NevermoreScene({
     addWallFrame(48.8, 9.7, -82, -Math.PI / 2, libTex, 4.0, 2.6);
 
     // =========================================================================
-    // VINTAGE HORROR SWITCHBOARD AT FOYER ENTRANCE (-5.82, 2.55, -5)
+    // VINTAGE HORROR SWITCHBOARD AT FOYER ENTRANCE (-5.80, 2.55, -5)
     // =========================================================================
     const switchGroup = new THREE.Group();
-    const switchBoxGeo = new THREE.BoxGeometry(0.18, 1.35, 0.95);
-    const switchPlateGeo = new THREE.BoxGeometry(0.22, 0.9, 0.65);
-    const switchLeverGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8);
-    const switchLedGeo = new THREE.SphereGeometry(0.08, 10, 10);
+    const switchTex = createSwitchboardTexture();
+    const switchBoxGeo = new THREE.BoxGeometry(0.24, 2.2, 1.6);
+    const switchFaceGeo = new THREE.PlaneGeometry(1.5, 2.05);
+    const switchFaceMat = new THREE.MeshBasicMaterial({ map: switchTex });
+    const switchLeverGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.72, 10);
+    const switchLedGeo = new THREE.SphereGeometry(0.14, 12, 12);
     const switchLedMat = new THREE.MeshBasicMaterial({ color: "#ef4444" });
-    disposables.push(switchBoxGeo, switchPlateGeo, switchLeverGeo, switchLedGeo, switchLedMat);
+    disposables.push(
+      switchTex,
+      switchBoxGeo,
+      switchFaceGeo,
+      switchFaceMat,
+      switchLeverGeo,
+      switchLedGeo,
+      switchLedMat
+    );
 
     const switchBox = new THREE.Mesh(switchBoxGeo, ironMat);
     switchBox.userData = { isSwitch: true };
-    const switchPlate = new THREE.Mesh(switchPlateGeo, brassMat);
-    switchPlate.userData = { isSwitch: true };
+    const switchFace = new THREE.Mesh(switchFaceGeo, switchFaceMat);
+    switchFace.rotation.y = Math.PI / 2;
+    switchFace.position.set(0.14, 0, 0);
+    switchFace.userData = { isSwitch: true };
     const switchLever = new THREE.Mesh(switchLeverGeo, brassMat);
-    switchLever.position.set(0.16, 0, 0);
-    switchLever.rotation.z = -0.65; // Down = OFF
+    switchLever.position.set(0.28, -0.05, 0);
+    switchLever.rotation.z = -0.68; // Down = OFF
     switchLever.userData = { isSwitch: true };
     const switchLed = new THREE.Mesh(switchLedGeo, switchLedMat);
-    switchLed.position.set(0.14, 0.48, 0);
+    switchLed.position.set(0.18, 0.72, 0.45);
     switchLed.userData = { isSwitch: true };
 
-    switchGroup.add(switchBox, switchPlate, switchLever, switchLed);
-    switchGroup.position.set(-5.82, 2.55, -5);
+    switchGroup.add(switchBox, switchFace, switchLever, switchLed);
+    switchGroup.position.set(-5.8, 2.55, -6);
     scene.add(switchGroup);
-    clickableDoors.push(switchBox, switchPlate, switchLever, switchLed);
+    clickableDoors.push(switchBox, switchFace, switchLever, switchLed);
 
     // =========================================================================
     // CAMERA PATH (Full Castle View at 0% -> Courtyard -> Entrance -> Foyer -> Rooms -> Stairs)
@@ -1236,17 +1331,19 @@ export function NevermoreScene({
           targetLookAt.copy(defaultLook);
         }
 
-        // Darkness inside house until user clicks the entrance switchboard!
-        const insideHouse = clamped >= 0.17;
+        // Darkness ONLY AFTER actually entering inside the Foyer (clamped >= 0.25)
+        const insideHouse = clamped >= 0.25;
         let nearClub: string | null = null;
 
         if (insideHouse && !isLit) {
-          hemi.intensity = 0.07;
-          ambient.intensity = 0.05;
-          camLight.intensity = 5;
-          // Tilt camera left toward the entrance switchboard on the wall!
-          if (clamped >= 0.17 && clamped <= 0.27) {
-            targetLookAt.set(-5.82, 2.55, -5);
+          hemi.intensity = 0.12;
+          ambient.intensity = 0.1;
+          camLight.intensity = 22;
+          camLight.position.set(-1.5, 2.7, -6); // Focused light directly on Switchboard
+          // Hold camera in center of Foyer facing straight at the Switchboard on the left wall!
+          if (clamped >= 0.25 && clamped <= 0.36) {
+            camPos.set(0.8, 2.55, -6);
+            targetLookAt.set(-5.8, 2.55, -6);
           }
         } else {
           hemi.intensity = 1.35;
@@ -1271,14 +1368,16 @@ export function NevermoreScene({
           onNearDoorRef.current(nearClub);
         }
 
-        smoothLookAt.lerp(targetLookAt, 0.08);
+        smoothLookAt.lerp(targetLookAt, 0.16);
         camera.position.set(
           camPos.x + mouse.x * 0.22,
           camPos.y - mouse.y * 0.14,
           camPos.z
         );
         camera.lookAt(smoothLookAt);
-        camLight.position.copy(camera.position);
+        if (!insideHouse || isLit) {
+          camLight.position.copy(camera.position);
+        }
 
         // Swing open the Castle Front Double Doors as the user approaches (0.08 -> 0.18)
         const doorOpen = Math.max(0, Math.min(1, (clamped - 0.08) / 0.10));
