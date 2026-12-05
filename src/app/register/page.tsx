@@ -1,0 +1,139 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
+import { CheckCircle2, Feather } from "lucide-react";
+
+export default function RegisterPage() {
+  const [submitted, setSubmitted] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [college, setCollege] = useState("");
+  const [passType, setPassType] = useState("All-Access Nevermore Crest");
+  const [ignitiaId, setIgnitiaId] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim() || !college.trim()) return;
+    setIgnitiaId(`NVM-27-${Math.floor(1000 + Math.random() * 9000)}`);
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050508] text-[#f4efe6] relative overflow-hidden">
+      <div
+        className="pointer-events-none fixed inset-0 opacity-45"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 15%, rgba(147,51,234,0.25), transparent 50%), radial-gradient(circle at 80% 80%, rgba(225,29,72,0.16), transparent 50%)",
+        }}
+      />
+      <Navbar />
+
+      <main className="relative z-10 max-w-xl mx-auto px-6 pt-32 pb-24">
+        <div className="font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.28em] text-[#a855f7] uppercase">
+          CREST &amp; PASS • IGNITIA&apos;27
+        </div>
+        <h1 className="font-[family-name:var(--font-cinzel)] text-3xl sm:text-5xl font-black tracking-[0.1em] text-[#f4efe6] mt-3">
+          REGISTER
+        </h1>
+
+        {submitted ? (
+          <div className="mt-10 rounded-2xl bg-[#0b0912]/90 border border-[#a855f7]/45 p-8 text-center">
+            <CheckCircle2 className="w-12 h-12 text-[#a855f7] mx-auto mb-4" />
+            <h2 className="font-[family-name:var(--font-cinzel)] text-2xl font-bold text-[#f4efe6]">
+              NEVERMORE CREST ISSUED
+            </h2>
+            <p className="text-white/70 text-sm mt-2">
+              The gates are open for <span className="text-white font-semibold">{name}</span>.
+            </p>
+            <div className="my-6 py-4 px-6 rounded-xl bg-black/50 border border-white/10 font-[family-name:var(--font-jetbrains-mono)]">
+              <div className="text-[10px] tracking-[0.24em] text-white/50">YOUR IGNITIA ID</div>
+              <div className="text-2xl font-bold tracking-[0.18em] text-[#c084fc] mt-1">
+                {ignitiaId}
+              </div>
+              <div className="text-xs text-white/60 mt-1">{passType}</div>
+            </div>
+            <Link
+              href="/events"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] font-bold text-xs uppercase tracking-[0.18em]"
+            >
+              Explore Portals
+            </Link>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="mt-8 rounded-2xl bg-[#0b0912]/85 border border-white/10 p-6 sm:p-8 space-y-5"
+          >
+            <div>
+              <label className="block font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.2em] text-white/60 mb-2">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Wednesday Addams"
+                className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:border-[#a855f7]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.2em] text-white/60 mb-2">
+                College Email
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@nevermore.edu"
+                className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:border-[#a855f7]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.2em] text-white/60 mb-2">
+                Institute / Academy
+              </label>
+              <input
+                type="text"
+                required
+                value={college}
+                onChange={(e) => setCollege(e.target.value)}
+                placeholder="Nevermore Academy"
+                className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:border-[#a855f7]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.2em] text-white/60 mb-2">
+                Crest Tier
+              </label>
+              <select
+                value={passType}
+                onChange={(e) => setPassType(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white focus:outline-none focus:border-[#a855f7]"
+              >
+                <option value="All-Access Nevermore Crest">All-Access Nevermore Crest (₹799)</option>
+                <option value="Midnight Hackathon Pass">Midnight Hackathon Pass (₹499)</option>
+                <option value="The Rave'n Ball Pass">The Rave&apos;n Ball Pass (₹599)</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] font-bold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 hover:brightness-110 transition"
+            >
+              <Feather className="w-4 h-4" />
+              <span>Claim Nevermore Crest</span>
+            </button>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}
