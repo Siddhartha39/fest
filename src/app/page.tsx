@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, DoorOpen, X } from "lucide-react";
+import { ArrowRight, ChevronDown, DoorOpen, Lightbulb, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
@@ -18,6 +18,8 @@ export default function HomePage() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  const [lightsOn, setLightsOn] = useState(false);
+  const [nearDoor, setNearDoor] = useState<string | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -63,8 +65,10 @@ export default function HomePage() {
     ) ?? CHAPTERS[0];
 
   const currentClub = CLUB_ROOMS.find((c) => c.id === activeRoom) ?? null;
+  const nearClub = CLUB_ROOMS.find((c) => c.id === nearDoor) ?? null;
   const heroOpacity = activeRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
-  const inCorridor = !activeRoom && scrollProgress > 0.14 && scrollProgress < 0.94;
+  const needsSwitch = !activeRoom && !lightsOn && scrollProgress >= 0.16 && scrollProgress < 0.92;
+  const inCorridor = !activeRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
 
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
@@ -76,6 +80,9 @@ export default function HomePage() {
         scrollProgress={scrollProgress}
         activeRoom={activeRoom}
         onSelectRoom={setActiveRoom}
+        lightsOn={lightsOn}
+        onToggleLights={() => setLightsOn((prev) => !prev)}
+        onNearDoor={setNearDoor}
       />
       <HeroGothicCanvas scrollProgress={scrollProgress} />
 
@@ -152,6 +159,55 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* Darkness Switchboard Prompt at Foyer Entrance */}
+      {needsSwitch && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
+          <div className="p-5 rounded-2xl bg-[#0b0912]/95 backdrop-blur-lg border border-red-500/50 shadow-[0_0_40px_rgba(239,68,68,0.28)] text-center">
+            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.26em] text-red-400 uppercase">
+              POWER OUTAGE IN THE FOYER
+            </div>
+            <p className="text-sm text-white/85 mt-1.5">
+              It&apos;s pitch dark inside. Click the <span className="text-amber-300 font-semibold">Switchboard</span> on the left wall to turn on the mansion lights.
+            </p>
+            <button
+              type="button"
+              onClick={() => setLightsOn(true)}
+              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.18em] hover:brightness-110 transition"
+            >
+              <Lightbulb className="w-4 h-4" />
+              <span>Flip Switchboard On</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Subtle Door Tilt Instruction Toast for Each Club Room */}
+      {inCorridor && nearClub && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
+          <button
+            type="button"
+            onClick={() => setActiveRoom(nearClub.id)}
+            className="w-full p-4 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-white/20 hover:border-[#d4af37] transition-all text-left flex items-center justify-between gap-4 shadow-2xl"
+          >
+            <div>
+              <div
+                className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] uppercase"
+                style={{ color: nearClub.accent }}
+              >
+                DOOR AHEAD • CLICK TO ENTER
+              </div>
+              <div className="font-[family-name:var(--font-cinzel)] text-lg font-bold text-[#f4efe6] mt-0.5">
+                {nearClub.name}
+              </div>
+              <div className="text-xs text-white/60">
+                Click door to explore club events, or keep scrolling to continue.
+              </div>
+            </div>
+            <DoorOpen className="w-6 h-6 shrink-0" style={{ color: nearClub.accent }} />
+          </button>
+        </div>
+      )}
 
       {/* Mid-Scroll Chapter Story Card + Clickable Club Doors Bar */}
       {inCorridor && (

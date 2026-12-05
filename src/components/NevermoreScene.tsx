@@ -8,6 +8,9 @@ interface NevermoreSceneProps {
   scrollProgress: number;
   activeRoom: string | null;
   onSelectRoom: (roomId: string | null) => void;
+  lightsOn: boolean;
+  onToggleLights: () => void;
+  onNearDoor: (clubId: string | null) => void;
 }
 
 interface PosterSpec {
@@ -267,11 +270,17 @@ export function NevermoreScene({
   scrollProgress,
   activeRoom,
   onSelectRoom,
+  lightsOn,
+  onToggleLights,
+  onNearDoor,
 }: NevermoreSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(scrollProgress);
   const activeRoomRef = useRef<string | null>(activeRoom);
   const onSelectRoomRef = useRef(onSelectRoom);
+  const lightsOnRef = useRef(lightsOn);
+  const onToggleLightsRef = useRef(onToggleLights);
+  const onNearDoorRef = useRef(onNearDoor);
 
   useEffect(() => {
     targetProgressRef.current = scrollProgress;
@@ -286,6 +295,18 @@ export function NevermoreScene({
   }, [onSelectRoom]);
 
   useEffect(() => {
+    lightsOnRef.current = lightsOn;
+  }, [lightsOn]);
+
+  useEffect(() => {
+    onToggleLightsRef.current = onToggleLights;
+  }, [onToggleLights]);
+
+  useEffect(() => {
+    onNearDoorRef.current = onNearDoor;
+  }, [onNearDoor]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -294,10 +315,10 @@ export function NevermoreScene({
     scene.fog = new THREE.FogExp2("#070b14", 0.008);
 
     const camera = new THREE.PerspectiveCamera(
-      60,
+      64,
       window.innerWidth / window.innerHeight,
       0.1,
-      300
+      320
     );
 
     const renderer = new THREE.WebGLRenderer({
@@ -486,9 +507,9 @@ export function NevermoreScene({
     disposables.push(grounds.geometry);
 
     // Cobblestone Roadway
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 50), floorMat);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 62), floorMat);
     road.rotation.x = -Math.PI / 2;
-    road.position.set(0, 0.02, 27);
+    road.position.set(0, 0.02, 33);
     scene.add(road);
     disposables.push(road.geometry);
 
@@ -738,7 +759,7 @@ export function NevermoreScene({
     });
 
     // =========================================================================
-    // ORNATE MAIN GATE, TIERED STONE PILLARS, FENCE & OVERHEAD ARCH (z = 34)
+    // ORNATE MAIN GATE, TIERED STONE PILLARS, FENCE & OVERHEAD ARCH (z = 44, x = ±7.0)
     // =========================================================================
 
     const plinthGeo = new THREE.BoxGeometry(2.3, 1.1, 2.3);
@@ -747,71 +768,58 @@ export function NevermoreScene({
     const finialGeo = new THREE.ConeGeometry(0.85, 1.6, 4);
     const barGeo = new THREE.CylinderGeometry(0.055, 0.055, 5.2, 8);
     const spearGeo = new THREE.ConeGeometry(0.11, 0.38, 6);
-    const railGeo = new THREE.BoxGeometry(3.5, 0.12, 0.12);
+    const railGeo = new THREE.BoxGeometry(4.6, 0.12, 0.12);
     disposables.push(plinthGeo, shaftGeo, capGeo, finialGeo, barGeo, spearGeo, railGeo);
 
-    [-4.8, 4.8].forEach((gx) => {
+    [-7.0, 7.0].forEach((gx) => {
       const plinth = new THREE.Mesh(plinthGeo, trimStoneMat);
-      plinth.position.set(gx, 0.55, 34);
+      plinth.position.set(gx, 0.55, 44);
       const shaft = new THREE.Mesh(shaftGeo, stoneExteriorMat);
-      shaft.position.set(gx, 3.8, 34);
+      shaft.position.set(gx, 3.8, 44);
       const cap = new THREE.Mesh(capGeo, trimStoneMat);
-      cap.position.set(gx, 6.75, 34);
+      cap.position.set(gx, 6.75, 44);
       const finial = new THREE.Mesh(finialGeo, trimStoneMat);
       finial.rotation.y = Math.PI / 4;
-      finial.position.set(gx, 7.8, 34);
+      finial.position.set(gx, 7.8, 44);
 
-      // Iron lantern bracket & glowing orb in front of each pillar
       const lanternCage = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.55), ironMat);
-      lanternCage.position.set(gx, 5.8, 35.15);
+      lanternCage.position.set(gx, 5.8, 45.15);
       const lanternGlow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), flameMat);
-      lanternGlow.position.set(gx, 5.8, 35.15);
+      lanternGlow.position.set(gx, 5.8, 45.15);
 
       scene.add(plinth, shaft, cap, finial, lanternCage, lanternGlow);
       flames.push(lanternGlow);
       disposables.push(lanternCage.geometry, lanternGlow.geometry);
 
-      // Flanking stone wall & wrought-iron spear fence extending outward
       const sideSign = gx < 0 ? -1 : 1;
-      const wallBase = new THREE.Mesh(new THREE.BoxGeometry(11, 1.6, 0.8), stoneExteriorMat);
-      wallBase.position.set(gx + sideSign * 6.5, 0.8, 34);
+      const wallBase = new THREE.Mesh(new THREE.BoxGeometry(12, 1.6, 0.8), stoneExteriorMat);
+      wallBase.position.set(gx + sideSign * 7.0, 0.8, 44);
       scene.add(wallBase);
       disposables.push(wallBase.geometry);
 
-      for (let fx = 1.8; fx <= 11.2; fx += 0.95) {
+      for (let fx = 1.8; fx <= 12.2; fx += 0.95) {
         const fBar = new THREE.Mesh(barGeo, ironMat);
         fBar.scale.y = 0.65;
-        fBar.position.set(gx + sideSign * fx, 3.1, 34);
+        fBar.position.set(gx + sideSign * fx, 3.1, 44);
         const fSpear = new THREE.Mesh(spearGeo, brassMat);
-        fSpear.position.set(gx + sideSign * fx, 4.95, 34);
+        fSpear.position.set(gx + sideSign * fx, 4.95, 44);
         scene.add(fBar, fSpear);
       }
     });
 
-    // Ornate Overhead Wrought-Iron Archway spanning the two Main Gate Pillars
-    const gateArch = new THREE.Mesh(
-      new THREE.TorusGeometry(4.8, 0.11, 8, 36, Math.PI),
-      ironMat
-    );
-    gateArch.position.set(0, 6.8, 34);
-    const gateCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), brassMat);
-    gateCrest.position.set(0, 11.6, 34);
-    scene.add(gateArch, gateCrest);
-    disposables.push(gateArch.geometry, gateCrest.geometry);
-
-    // Swung-open Ornate Wrought-Iron Gate Wings with Brass Spearheads & Scroll Rings
+    // Swung-open Ornate Wrought-Iron Gate Wings framing the full castle view
     [-1, 1].forEach((side) => {
       const gateWing = new THREE.Group();
       const topRail = new THREE.Mesh(railGeo, ironMat);
-      topRail.position.set(side * 1.75, 4.9, 0);
+      topRail.position.set(side * 2.3, 4.9, 0);
       const midRail = new THREE.Mesh(railGeo, ironMat);
-      midRail.position.set(side * 1.75, 2.7, 0);
+      midRail.position.set(side * 2.3, 2.7, 0);
       const botRail = new THREE.Mesh(railGeo, ironMat);
-      botRail.position.set(side * 1.75, 0.45, 0);
+      botRail.position.set(side * 2.3, 0.45, 0);
       gateWing.add(topRail, midRail, botRail);
 
-      for (let i = 0; i < 6; i++) {
-        const bx = side * (0.42 + i * 0.54);
+      for (let i = 0; i < 7; i++) {
+        const bx = side * (0.45 + i * 0.62);
         const bar = new THREE.Mesh(barGeo, ironMat);
         bar.position.set(bx, 2.6, 0);
         const spear = new THREE.Mesh(spearGeo, brassMat);
@@ -820,12 +828,12 @@ export function NevermoreScene({
       }
 
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 20), brassMat);
-      ring.position.set(side * 1.8, 3.6, 0);
+      ring.position.set(side * 2.3, 3.6, 0);
       gateWing.add(ring);
       disposables.push(ring.geometry);
 
-      gateWing.position.set(side * 3.85, 0, 34);
-      gateWing.rotation.y = side * -1.05;
+      gateWing.position.set(side * 6.0, 0, 44);
+      gateWing.rotation.y = side * -1.15;
       scene.add(gateWing);
     });
 
@@ -1101,12 +1109,41 @@ export function NevermoreScene({
     addWallFrame(48.8, 9.7, -82, -Math.PI / 2, libTex, 4.0, 2.6);
 
     // =========================================================================
-    // CAMERA PATH (No horse/person, smooth walk from Main Gate -> Garden Road -> House)
+    // VINTAGE HORROR SWITCHBOARD AT FOYER ENTRANCE (-5.82, 2.55, -5)
+    // =========================================================================
+    const switchGroup = new THREE.Group();
+    const switchBoxGeo = new THREE.BoxGeometry(0.18, 1.35, 0.95);
+    const switchPlateGeo = new THREE.BoxGeometry(0.22, 0.9, 0.65);
+    const switchLeverGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8);
+    const switchLedGeo = new THREE.SphereGeometry(0.08, 10, 10);
+    const switchLedMat = new THREE.MeshBasicMaterial({ color: "#ef4444" });
+    disposables.push(switchBoxGeo, switchPlateGeo, switchLeverGeo, switchLedGeo, switchLedMat);
+
+    const switchBox = new THREE.Mesh(switchBoxGeo, ironMat);
+    switchBox.userData = { isSwitch: true };
+    const switchPlate = new THREE.Mesh(switchPlateGeo, brassMat);
+    switchPlate.userData = { isSwitch: true };
+    const switchLever = new THREE.Mesh(switchLeverGeo, brassMat);
+    switchLever.position.set(0.16, 0, 0);
+    switchLever.rotation.z = -0.65; // Down = OFF
+    switchLever.userData = { isSwitch: true };
+    const switchLed = new THREE.Mesh(switchLedGeo, switchLedMat);
+    switchLed.position.set(0.14, 0.48, 0);
+    switchLed.userData = { isSwitch: true };
+
+    switchGroup.add(switchBox, switchPlate, switchLever, switchLed);
+    switchGroup.position.set(-5.82, 2.55, -5);
+    scene.add(switchGroup);
+    clickableDoors.push(switchBox, switchPlate, switchLever, switchLed);
+
+    // =========================================================================
+    // CAMERA PATH (Full Castle View at 0% -> Courtyard -> Entrance -> Foyer -> Rooms -> Stairs)
     // =========================================================================
     const cameraCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 3.6, 45),     // Main Gate seeing full 3D Castle & Gardens
-      new THREE.Vector3(0, 2.8, 22),     // Walking up garden-lined road
-      new THREE.Vector3(0, 2.5, -10),    // Inside Foyer
+      new THREE.Vector3(0, 7.2, 66),     // Outside Main Gate: FULL HOUSE VISIBLE (all spires & wings!)
+      new THREE.Vector3(0, 3.6, 26),     // Walking up garden-lined road
+      new THREE.Vector3(0, 2.6, -4),     // Entering Foyer (darkness -> focus on Switchboard)
+      new THREE.Vector3(0, 2.5, -14),    // Moving forward into Foyer
       new THREE.Vector3(4, 2.5, -18),    // Turning right into East Wing
       new THREE.Vector3(24, 2.5, -18),   // Passing AI & Robotics Club Doors
       new THREE.Vector3(42, 2.5, -22),   // Turning left into North Wing
@@ -1132,8 +1169,13 @@ export function NevermoreScene({
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableDoors, false);
-      if (hits.length > 0 && hits[0].object.userData.clubId) {
-        onSelectRoomRef.current(hits[0].object.userData.clubId);
+      if (hits.length > 0) {
+        const data = hits[0].object.userData;
+        if (data.isSwitch) {
+          onToggleLightsRef.current();
+        } else if (data.clubId) {
+          onSelectRoomRef.current(data.clubId);
+        }
       }
     };
     window.addEventListener("click", onClick);
@@ -1153,6 +1195,9 @@ export function NevermoreScene({
     window.addEventListener("resize", onResize);
 
     let currentProgress = 0;
+    let lastNearDoor: string | null = null;
+    const smoothLookAt = new THREE.Vector3(0, 12, -3);
+    const targetLookAt = new THREE.Vector3(0, 12, -3);
     let animId = 0;
     const clock = new THREE.Clock();
 
@@ -1160,6 +1205,11 @@ export function NevermoreScene({
       const elapsed = clock.getElapsedTime();
       currentProgress += (targetProgressRef.current - currentProgress) * 0.08;
       const clamped = Math.max(0, Math.min(0.992, currentProgress));
+      const isLit = lightsOnRef.current;
+
+      // Update 3D switchboard lever & LED color
+      switchLever.rotation.z = isLit ? 0.65 : -0.65;
+      switchLedMat.color.set(isLit ? "#22c55e" : "#ef4444");
 
       const roomId = activeRoomRef.current;
       if (roomId && roomCenters[roomId]) {
@@ -1172,16 +1222,62 @@ export function NevermoreScene({
           c.z - Math.cos(angle) * 5.0
         );
         camLight.position.set(c.x, c.y + 2, c.z);
+        hemi.intensity = 1.35;
+        ambient.intensity = 0.92;
+        camLight.intensity = 52;
       } else {
         const camPos = cameraCurve.getPointAt(clamped);
-        const lookAtPos = cameraCurve.getPointAt(Math.min(1, clamped + 0.035));
+        const defaultLook = cameraCurve.getPointAt(Math.min(1, clamped + 0.035));
 
+        if (clamped < 0.06) {
+          // Frame the entire castle silhouette cleanly from outside Main Gate
+          targetLookAt.set(0, 11.5, -3);
+        } else {
+          targetLookAt.copy(defaultLook);
+        }
+
+        // Darkness inside house until user clicks the entrance switchboard!
+        const insideHouse = clamped >= 0.17;
+        let nearClub: string | null = null;
+
+        if (insideHouse && !isLit) {
+          hemi.intensity = 0.07;
+          ambient.intensity = 0.05;
+          camLight.intensity = 5;
+          // Tilt camera left toward the entrance switchboard on the wall!
+          if (clamped >= 0.17 && clamped <= 0.27) {
+            targetLookAt.set(-5.82, 2.55, -5);
+          }
+        } else {
+          hemi.intensity = 1.35;
+          ambient.intensity = 0.92;
+          camLight.intensity = 52 + Math.sin(elapsed * 8) * 2.5;
+
+          // Subtle camera tilt toward each Club Room Door as we pass it
+          if (clamped >= 0.34 && clamped <= 0.41) {
+            targetLookAt.set(16, 2.6, -23.85);
+            nearClub = "ai-guild";
+          } else if (clamped >= 0.44 && clamped <= 0.51) {
+            targetLookAt.set(30, 2.6, -12.15);
+            nearClub = "robotics-lab";
+          } else if (clamped >= 0.58 && clamped <= 0.65) {
+            targetLookAt.set(47.85, 2.6, -38);
+            nearClub = "cybersec-club";
+          }
+        }
+
+        if (nearClub !== lastNearDoor) {
+          lastNearDoor = nearClub;
+          onNearDoorRef.current(nearClub);
+        }
+
+        smoothLookAt.lerp(targetLookAt, 0.08);
         camera.position.set(
           camPos.x + mouse.x * 0.22,
           camPos.y - mouse.y * 0.14,
           camPos.z
         );
-        camera.lookAt(lookAtPos.x, lookAtPos.y, lookAtPos.z);
+        camera.lookAt(smoothLookAt);
         camLight.position.copy(camera.position);
 
         // Swing open the Castle Front Double Doors as the user approaches (0.08 -> 0.18)
@@ -1196,7 +1292,6 @@ export function NevermoreScene({
       boltMat.opacity = isFlashing ? 0.95 : 0;
       lightningLight.intensity = isFlashing ? 4.5 : 0;
 
-      camLight.intensity = 40 + Math.sin(elapsed * 8) * 2.5;
       flames.forEach((f, idx) => {
         f.scale.setScalar(0.88 + Math.sin(elapsed * 10 + idx) * 0.16);
       });
