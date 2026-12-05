@@ -347,7 +347,7 @@ export function NevermoreScene({
     scene.fog = new THREE.FogExp2("#070b14", 0.008);
 
     const camera = new THREE.PerspectiveCamera(
-      64,
+      62,
       window.innerWidth / window.innerHeight,
       0.1,
       320
@@ -703,14 +703,14 @@ export function NevermoreScene({
       spire.geometry
     );
 
-    // Tall Cylindrical Gothic Turrets (Harry Potter / Hogwarts silhouette!)
+    // Tall Cylindrical Gothic Turrets spanning wide across the laptop screen
     const turretConfigs = [
       { x: -6.2, y: 12, z: 1.2, r: 2.3, h: 24, roofH: 9.5 },
       { x: 6.2, y: 13.5, z: 1.2, r: 2.5, h: 27, roofH: 10.5 },
-      { x: -21.5, y: 10.5, z: -2.0, r: 2.8, h: 21, roofH: 9.0 },
-      { x: 21.5, y: 11.5, z: -2.0, r: 2.8, h: 23, roofH: 9.5 },
-      { x: -13.5, y: 15, z: -8.5, r: 2.1, h: 30, roofH: 11.0 },
-      { x: 14.5, y: 14, z: -8.5, r: 2.0, h: 28, roofH: 10.0 },
+      { x: -41.0, y: 11.5, z: -1.5, r: 3.3, h: 23, roofH: 9.5 },
+      { x: 41.0, y: 12.0, z: -1.5, r: 3.3, h: 24, roofH: 10.0 },
+      { x: -18.5, y: 15, z: -8.5, r: 2.3, h: 30, roofH: 11.0 },
+      { x: 18.5, y: 14, z: -8.5, r: 2.3, h: 28, roofH: 10.0 },
     ];
     turretConfigs.forEach((t) => {
       const cylGeo = new THREE.CylinderGeometry(t.r, t.r * 1.08, t.h, 12);
@@ -804,29 +804,29 @@ export function NevermoreScene({
       scene.add(pivot);
     });
 
-    // Left & Right 3-Story Haunted Manor Wings (x = ±14.8, width 17.5 -> flush at x = ±6.05 outside Foyer!)
-    [-14.8, 14.8].forEach((wx) => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(17.5, 13.5, 12), stoneExteriorMat);
-      wing.position.set(wx, 6.75, -4);
-      const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(13.2, 8.5, 4), slateRoofMat);
+    // Left & Right 3-Story Haunted Manor Wings (x = ±24.0, width 36.0 -> flush at x = ±6.0 outside Foyer, touching both screen edges!)
+    [-24.0, 24.0].forEach((wx) => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(36.0, 14.2, 12), stoneExteriorMat);
+      wing.position.set(wx, 7.1, -4);
+      const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(25.5, 9.2, 4), slateRoofMat);
       wingRoof.rotation.y = Math.PI / 4;
-      wingRoof.position.set(wx, 17.7, -4);
-      const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.5, 1.4), trimStoneMat);
-      chimney.position.set(wx * 1.15, 19.2, -5.5);
+      wingRoof.position.set(wx, 18.8, -4);
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.5, 5.5, 1.5), trimStoneMat);
+      chimney.position.set(wx * 1.08, 20.4, -5.5);
       scene.add(wing, wingRoof, chimney);
       disposables.push(wing.geometry, wingRoof.geometry, chimney.geometry);
 
       // Stone parapet crenellations
-      for (let cx = -7.5; cx <= 7.5; cx += 2.5) {
+      for (let cx = -16.0; cx <= 16.0; cx += 2.8) {
         const merlon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.6), trimStoneMat);
-        merlon.position.set(wx + cx, 13.9, 1.8);
+        merlon.position.set(wx + cx, 14.6, 1.8);
         scene.add(merlon);
         disposables.push(merlon.geometry);
       }
 
-      // Mullioned Gothic Lancet Windows
-      [-4.6, 0, 4.6].forEach((ox) => {
-        [4.6, 9.4].forEach((wy) => {
+      // Mullioned Gothic Lancet Windows across full wide wings
+      [-13.5, -8.0, -2.5, 3.0, 8.5, 14.0].forEach((ox) => {
+        [4.6, 9.8].forEach((wy) => {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 3.1, 0.28), trimStoneMat);
           frame.position.set(wx + ox, wy, 2.05);
           const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), windowGlowMat);
@@ -1235,10 +1235,11 @@ export function NevermoreScene({
     // CAMERA PATH (Full Castle View at 0% -> Courtyard -> Entrance -> Foyer -> Rooms -> Stairs)
     // =========================================================================
     const cameraCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 7.2, 66),     // Outside Main Gate: FULL HOUSE VISIBLE (all spires & wings!)
+      new THREE.Vector3(0, 6.2, 54),     // Outside Main Gate: GIANT CASTLE TOUCHING BOTH EDGES
       new THREE.Vector3(0, 3.6, 26),     // Walking up garden-lined road
-      new THREE.Vector3(0, 2.6, -4),     // Entering Foyer (darkness -> focus on Switchboard)
-      new THREE.Vector3(0, 2.5, -14),    // Moving forward into Foyer
+      new THREE.Vector3(0.4, 2.6, -2),   // Smoothly entering Foyer doorway
+      new THREE.Vector3(0.8, 2.55, -6),  // Center of Foyer across from Switchboard
+      new THREE.Vector3(0.4, 2.5, -14),  // Moving forward into Foyer
       new THREE.Vector3(4, 2.5, -18),    // Turning right into East Wing
       new THREE.Vector3(24, 2.5, -18),   // Passing AI & Robotics Club Doors
       new THREE.Vector3(42, 2.5, -22),   // Turning left into North Wing
@@ -1291,19 +1292,22 @@ export function NevermoreScene({
 
     let currentProgress = 0;
     let lastNearDoor: string | null = null;
-    const smoothLookAt = new THREE.Vector3(0, 12, -3);
-    const targetLookAt = new THREE.Vector3(0, 12, -3);
+    const smoothCamPos = new THREE.Vector3(0, 6.2, 54);
+    const smoothLookAt = new THREE.Vector3(0, 11.5, -3);
+    const targetLookAt = new THREE.Vector3(0, 11.5, -3);
+    const switchPos = new THREE.Vector3(-5.8, 2.55, -6);
     let animId = 0;
     const clock = new THREE.Clock();
 
     const animate = () => {
       const elapsed = clock.getElapsedTime();
-      currentProgress += (targetProgressRef.current - currentProgress) * 0.08;
+      currentProgress += (targetProgressRef.current - currentProgress) * 0.055;
       const clamped = Math.max(0, Math.min(0.992, currentProgress));
       const isLit = lightsOnRef.current;
 
-      // Update 3D switchboard lever & LED color
-      switchLever.rotation.z = isLit ? 0.65 : -0.65;
+      // Smoothly animate switchboard lever & LED color
+      const targetLeverRot = isLit ? 0.65 : -0.68;
+      switchLever.rotation.z += (targetLeverRot - switchLever.rotation.z) * 0.12;
       switchLedMat.color.set(isLit ? "#22c55e" : "#ef4444");
 
       const roomId = activeRoomRef.current;
@@ -1325,39 +1329,41 @@ export function NevermoreScene({
         const defaultLook = cameraCurve.getPointAt(Math.min(1, clamped + 0.035));
 
         if (clamped < 0.06) {
-          // Frame the entire castle silhouette cleanly from outside Main Gate
           targetLookAt.set(0, 11.5, -3);
         } else {
           targetLookAt.copy(defaultLook);
         }
 
-        // Darkness ONLY AFTER actually entering inside the Foyer (clamped >= 0.25)
-        const insideHouse = clamped >= 0.25;
+        // Smooth darkness & smooth sine-eased rotation toward Switchboard once inside Foyer (0.24..0.35)
+        const insideHouse = clamped >= 0.24;
         let nearClub: string | null = null;
 
         if (insideHouse && !isLit) {
-          hemi.intensity = 0.12;
-          ambient.intensity = 0.1;
-          camLight.intensity = 22;
-          camLight.position.set(-1.5, 2.7, -6); // Focused light directly on Switchboard
-          // Hold camera in center of Foyer facing straight at the Switchboard on the left wall!
-          if (clamped >= 0.25 && clamped <= 0.36) {
-            camPos.set(0.8, 2.55, -6);
-            targetLookAt.set(-5.8, 2.55, -6);
+          hemi.intensity += (0.12 - hemi.intensity) * 0.08;
+          ambient.intensity += (0.10 - ambient.intensity) * 0.08;
+          camLight.intensity += (24 - camLight.intensity) * 0.08;
+          camLight.position.lerp(new THREE.Vector3(-1.5, 2.7, -6), 0.08);
+
+          if (clamped >= 0.24 && clamped <= 0.35) {
+            const blend = Math.sin(
+              Math.min(1, Math.max(0, (clamped - 0.24) / 0.11)) * Math.PI
+            );
+            targetLookAt.lerp(switchPos, Math.min(1, blend * 1.25));
           }
         } else {
-          hemi.intensity = 1.35;
-          ambient.intensity = 0.92;
-          camLight.intensity = 52 + Math.sin(elapsed * 8) * 2.5;
+          hemi.intensity += (1.35 - hemi.intensity) * 0.08;
+          ambient.intensity += (0.92 - ambient.intensity) * 0.08;
+          const targetCamIntensity = 52 + Math.sin(elapsed * 8) * 2.5;
+          camLight.intensity += (targetCamIntensity - camLight.intensity) * 0.12;
 
-          // Subtle camera tilt toward each Club Room Door as we pass it
-          if (clamped >= 0.34 && clamped <= 0.41) {
+          // Smooth camera tilt toward each Club Room Door as we pass it
+          if (clamped >= 0.36 && clamped <= 0.43) {
             targetLookAt.set(16, 2.6, -23.85);
             nearClub = "ai-guild";
-          } else if (clamped >= 0.44 && clamped <= 0.51) {
+          } else if (clamped >= 0.46 && clamped <= 0.53) {
             targetLookAt.set(30, 2.6, -12.15);
             nearClub = "robotics-lab";
-          } else if (clamped >= 0.58 && clamped <= 0.65) {
+          } else if (clamped >= 0.60 && clamped <= 0.67) {
             targetLookAt.set(47.85, 2.6, -38);
             nearClub = "cybersec-club";
           }
@@ -1368,18 +1374,19 @@ export function NevermoreScene({
           onNearDoorRef.current(nearClub);
         }
 
-        smoothLookAt.lerp(targetLookAt, 0.16);
+        smoothCamPos.lerp(camPos, 0.09);
+        smoothLookAt.lerp(targetLookAt, 0.065);
         camera.position.set(
-          camPos.x + mouse.x * 0.22,
-          camPos.y - mouse.y * 0.14,
-          camPos.z
+          smoothCamPos.x + mouse.x * 0.2,
+          smoothCamPos.y - mouse.y * 0.12,
+          smoothCamPos.z
         );
         camera.lookAt(smoothLookAt);
         if (!insideHouse || isLit) {
           camLight.position.copy(camera.position);
         }
 
-        // Swing open the Castle Front Double Doors as the user approaches (0.08 -> 0.18)
+        // Swing open the Castle Front Double Doors smoothly (0.08 -> 0.18)
         const doorOpen = Math.max(0, Math.min(1, (clamped - 0.08) / 0.10));
         mansionDoorPivotL.rotation.y = doorOpen * -1.45;
         mansionDoorPivotR.rotation.y = doorOpen * 1.45;
