@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Lock, RotateCcw, X } from "lucide-react";
 
 interface PatternLockModalProps {
+  lockerIndex?: number | null;
+  isCorrectLocker?: boolean;
   onSuccess: () => void;
   onClose: () => void;
 }
@@ -22,20 +24,34 @@ const DOT_POSITIONS: Record<number, { x: number; y: number }> = {
   9: { x: 216, y: 216 },
 };
 
-export function PatternLockModal({ onSuccess, onClose }: PatternLockModalProps) {
+export function PatternLockModal({
+  lockerIndex,
+  isCorrectLocker = true,
+  onSuccess,
+  onClose,
+}: PatternLockModalProps) {
   const [selected, setSelected] = useState<number[]>([]);
   const [drawing, setDrawing] = useState(false);
   const [error, setError] = useState(false);
+  const [wrongLocker, setWrongLocker] = useState(false);
 
   const addNode = (id: number) => {
     setError(false);
+    setWrongLocker(false);
     setSelected((prev) => {
       if (prev.includes(id)) return prev;
       const next = [...prev, id];
       if (next.length === TARGET_PATTERN.length) {
         const matches = next.every((v, idx) => v === TARGET_PATTERN[idx]);
         if (matches) {
-          setTimeout(onSuccess, 180);
+          if (isCorrectLocker) {
+            setTimeout(onSuccess, 180);
+          } else {
+            setTimeout(() => {
+              setWrongLocker(true);
+              setSelected([]);
+            }, 220);
+          }
         } else {
           setTimeout(() => {
             setError(true);
@@ -53,7 +69,11 @@ export function PatternLockModal({ onSuccess, onClose }: PatternLockModalProps) 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.2em] text-amber-400 uppercase">
             <Lock className="w-4 h-4" />
-            <span>LOCKER PATTERN</span>
+            <span>
+              {lockerIndex !== null && lockerIndex !== undefined
+                ? `LOCKER #0${lockerIndex + 1} • PATTERN`
+                : "LOCKER PATTERN"}
+            </span>
           </div>
           <button
             type="button"
@@ -122,8 +142,10 @@ export function PatternLockModal({ onSuccess, onClose }: PatternLockModalProps) 
         </div>
 
         <div className="mt-4 flex items-center justify-between text-xs font-[family-name:var(--font-jetbrains-mono)]">
-          <span className={error ? "text-red-400" : "text-white/50"}>
-            {error
+          <span className={error || wrongLocker ? "text-red-400" : "text-white/50"}>
+            {wrongLocker
+              ? "Wrong locker! Try another locker."
+              : error
               ? "Wrong pattern! Try again."
               : selected.length > 0
               ? `Sequence: ${selected.join(" → ")}`
@@ -134,6 +156,7 @@ export function PatternLockModal({ onSuccess, onClose }: PatternLockModalProps) 
             onClick={() => {
               setSelected([]);
               setError(false);
+              setWrongLocker(false);
             }}
             className="inline-flex items-center gap-1 text-amber-300 hover:text-white"
           >

@@ -16,7 +16,7 @@ interface NevermoreSceneProps {
   inSecretRoom: boolean;
   onEnterSecretRoom: (enter: boolean) => void;
   lockerUnlocked: boolean;
-  onClickLocker: () => void;
+  onClickLocker: (lockerIndex: number) => void;
   hasKey: boolean;
   onPickupKey: () => void;
   mysteryOpen: boolean;
@@ -439,6 +439,62 @@ function createDoorSignTexture(title: string, accent: string): THREE.CanvasTextu
   ctx.fillStyle = accent;
   ctx.font = "bold 18px monospace";
   ctx.fillText("CLICK DOOR TO ENTER ROOM", 256, 94);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSecretHatchTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 640;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, 0, 1024, 640);
+
+  const grad = ctx.createRadialGradient(512, 320, 40, 512, 320, 540);
+  grad.addColorStop(0, "#fde047");
+  grad.addColorStop(1, "#d97706");
+  ctx.fillStyle = grad;
+  ctx.fillRect(18, 18, 988, 604);
+
+  ctx.strokeStyle = "#1c1206";
+  ctx.lineWidth = 14;
+  ctx.strokeRect(24, 24, 976, 592);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, 940, 556);
+
+  ctx.fillStyle = "#1c1206";
+  ctx.textAlign = "center";
+  ctx.font = "bold 56px Georgia, serif";
+  ctx.fillText("CLICK TO ENTER", 512, 275);
+  ctx.font = "bold 68px Georgia, serif";
+  ctx.fillText("SECRET ROOM", 512, 365);
+
+  ctx.font = "bold 26px monospace";
+  ctx.fillStyle = "#451a03";
+  ctx.fillText("▼  DESCEND STAIRS TO THE VAULT  ▼", 512, 455);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createLockerLabelTexture(num: number): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#11161f";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = "#eab308";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 240, 112);
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 52px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(`#0${num}`, 128, 82);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -1748,6 +1804,17 @@ export function NevermoreScene({
     clickableDoors.push(trapFrame);
     disposables.push(trapFrame.geometry, trapFrame.material);
 
+    const trapLabelTex = createSecretHatchTexture();
+    const trapLabelMat = new THREE.MeshBasicMaterial({ map: trapLabelTex });
+    const trapLabel = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.2), trapLabelMat);
+    trapLabel.rotation.x = -Math.PI / 2;
+    trapLabel.rotation.z = -Math.PI / 2;
+    trapLabel.position.set(99.5, 0.095, -104);
+    trapLabel.userData = { isTrapdoor: true };
+    trapdoorGroup.add(trapLabel);
+    clickableDoors.push(trapLabel);
+    disposables.push(trapLabelTex, trapLabelMat, trapLabel.geometry);
+
     for (let s = 0; s < 14; s++) {
       const sStep = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 3.6), floorMat);
       sStep.position.set(88.5 + s * 0.55, -0.35 - s * 0.54, -114.2);
@@ -1778,30 +1845,45 @@ export function NevermoreScene({
       scene.add(crate);
     });
 
-    // 3D Steel & Brass Locker clearly visible on East Wall (x = 111.5, y = -8.4, z = -104, facing -X)
+    // 4 Steel & Brass Lockers along East Wall (only locker index 2 is correct and holds the Golden Key!)
+    const CORRECT_LOCKER_INDEX = 2;
+    const lockerZPositions = [-108.5, -105.5, -102.5, -99.5];
     const lockerMat = new THREE.MeshStandardMaterial({ color: "#27303d", metalness: 0.75, roughness: 0.35 });
     disposables.push(lockerMat);
-    const lockerBack = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.6, 2.2), lockerMat);
-    lockerBack.position.set(111.8, -6.1, -104);
-    lockerBack.userData = { isLocker: true };
-    scene.add(lockerBack);
-    clickableDoors.push(lockerBack);
-    disposables.push(lockerBack.geometry);
+    const lockerDoorPivots: THREE.Group[] = [];
 
-    const lockerDoorPivot = new THREE.Group();
-    lockerDoorPivot.position.set(111.0, -6.1, -105.05);
-    const lockerDoor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 2.1), lockerMat);
-    lockerDoor.position.set(0, 0, 1.05);
-    lockerDoor.userData = { isLocker: true };
-    const lockerPad = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.55), brassMat);
-    lockerPad.position.set(-0.1, 0.1, 1.75);
-    lockerPad.userData = { isLocker: true };
-    lockerDoorPivot.add(lockerDoor, lockerPad);
-    scene.add(lockerDoorPivot);
-    clickableDoors.push(lockerDoor, lockerPad);
-    disposables.push(lockerDoor.geometry, lockerPad.geometry);
+    lockerZPositions.forEach((lz, lIdx) => {
+      const lockerBack = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.6, 2.2), lockerMat);
+      lockerBack.position.set(111.8, -6.1, lz);
+      lockerBack.userData = { isLocker: true, lockerIndex: lIdx };
+      scene.add(lockerBack);
+      clickableDoors.push(lockerBack);
+      disposables.push(lockerBack.geometry);
 
-    // 3D Golden Mystery Key INSIDE the Locker (revealed when lockerUnlocked is true!)
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(111.0, -6.1, lz - 1.05);
+      const lockerDoor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 2.1), lockerMat);
+      lockerDoor.position.set(0, 0, 1.05);
+      lockerDoor.userData = { isLocker: true, lockerIndex: lIdx };
+      const lockerPad = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.55), brassMat);
+      lockerPad.position.set(-0.1, 0.1, 1.75);
+      lockerPad.userData = { isLocker: true, lockerIndex: lIdx };
+
+      const labelTex = createLockerLabelTexture(lIdx + 1);
+      const labelMat = new THREE.MeshBasicMaterial({ map: labelTex });
+      const labelPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.48), labelMat);
+      labelPlate.rotation.y = -Math.PI / 2;
+      labelPlate.position.set(-0.09, 1.35, 1.05);
+      labelPlate.userData = { isLocker: true, lockerIndex: lIdx };
+
+      doorPivot.add(lockerDoor, lockerPad, labelPlate);
+      scene.add(doorPivot);
+      lockerDoorPivots.push(doorPivot);
+      clickableDoors.push(lockerDoor, lockerPad, labelPlate);
+      disposables.push(lockerDoor.geometry, lockerPad.geometry, labelTex, labelMat, labelPlate.geometry);
+    });
+
+    // 3D Golden Mystery Key INSIDE the Correct Locker (revealed when lockerUnlocked is true!)
     const keyGroup = new THREE.Group();
     const keyBow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 8, 16), brassMat);
     keyBow.position.set(0, 0, -0.45);
@@ -1814,7 +1896,7 @@ export function NevermoreScene({
     keyTooth.position.set(0, -0.15, 0.45);
     keyTooth.userData = { isKey: true };
     keyGroup.add(keyBow, keyShaft, keyTooth);
-    keyGroup.position.set(111.3, -6.0, -104);
+    keyGroup.position.set(111.3, -6.0, lockerZPositions[CORRECT_LOCKER_INDEX]);
     scene.add(keyGroup);
     clickableDoors.push(keyBow, keyShaft, keyTooth);
     disposables.push(keyBow.geometry, keyShaft.geometry, keyTooth.geometry);
@@ -2017,7 +2099,7 @@ export function NevermoreScene({
             onClickVaultSwitchRef.current();
           }
         } else if (data.isLocker) {
-          onClickLockerRef.current();
+          onClickLockerRef.current(data.lockerIndex ?? 0);
         } else if (data.isKey) {
           onPickupKeyRef.current();
         } else if (data.isMysteryDoor) {
@@ -2073,7 +2155,10 @@ export function NevermoreScene({
       trapdoorGroup.visible = matOpenRef.current;
 
       const lockerDoorTarget = lockerUnlockedRef.current ? -1.45 : 0;
-      lockerDoorPivot.rotation.y += (lockerDoorTarget - lockerDoorPivot.rotation.y) * 0.1;
+      const targetPivot = lockerDoorPivots[CORRECT_LOCKER_INDEX];
+      if (targetPivot) {
+        targetPivot.rotation.y += (lockerDoorTarget - targetPivot.rotation.y) * 0.1;
+      }
       keyGroup.visible = lockerUnlockedRef.current && !hasKeyRef.current;
       keyGroup.rotation.y = elapsed * 1.4;
 

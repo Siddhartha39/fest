@@ -25,6 +25,7 @@ export default function HomePage() {
   const [showVaultCodeModal, setShowVaultCodeModal] = useState(false);
   const [inSecretRoom, setInSecretRoom] = useState(false);
   const [lockerUnlocked, setLockerUnlocked] = useState(false);
+  const [selectedLockerIndex, setSelectedLockerIndex] = useState<number | null>(null);
   const [showPatternModal, setShowPatternModal] = useState(false);
   const [hasKey, setHasKey] = useState(false);
   const [mysteryOpen, setMysteryOpen] = useState(false);
@@ -114,8 +115,11 @@ export default function HomePage() {
         inSecretRoom={inSecretRoom}
         onEnterSecretRoom={setInSecretRoom}
         lockerUnlocked={lockerUnlocked}
-        onClickLocker={() => {
-          if (!lockerUnlocked) setShowPatternModal(true);
+        onClickLocker={(idx) => {
+          if (!lockerUnlocked) {
+            setSelectedLockerIndex(idx);
+            setShowPatternModal(true);
+          }
         }}
         hasKey={hasKey}
         onPickupKey={() => {
@@ -129,6 +133,8 @@ export default function HomePage() {
 
       {showPatternModal && (
         <PatternLockModal
+          lockerIndex={selectedLockerIndex}
+          isCorrectLocker={selectedLockerIndex === 2}
           onSuccess={() => {
             setLockerUnlocked(true);
             setShowPatternModal(false);
@@ -371,28 +377,18 @@ export default function HomePage() {
               {hasKey
                 ? "Golden Key Collected!"
                 : lockerUnlocked
-                ? "Locker Unlocked — Pick Up the Key!"
-                : "Locked Steel Locker"}
+                ? "Locker #03 Unlocked — Pick Up the Key!"
+                : "4 Locked Steel Lockers"}
             </h2>
             <p className="text-xs text-white/65 mt-0.5">
               {hasKey
                 ? "Return upstairs to the Upper Gallery and click the Mystery Door."
                 : lockerUnlocked
-                ? "Click the glowing Golden Key inside the locker to pick it up."
-                : "Click the Locker to draw the 3×3 lock pattern."}
+                ? "Click the glowing Golden Key inside Locker #03 to pick it up."
+                : "Click any of the 4 lockers on the wall and enter the 3×3 pattern to find which one holds the key."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!lockerUnlocked && (
-              <button
-                type="button"
-                onClick={() => setShowPatternModal(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-500 to-amber-500 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
-              >
-                <Lock className="w-4 h-4" />
-                <span>Unlock Locker</span>
-              </button>
-            )}
             {lockerUnlocked && !hasKey && (
               <button
                 type="button"
