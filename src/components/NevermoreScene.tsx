@@ -22,6 +22,8 @@ interface NevermoreSceneProps {
   mysteryOpen: boolean;
   inMysteryRoom: boolean;
   onOpenMysteryDoor: () => void;
+  onClickTelevision: () => void;
+  onClickPortraitShort: () => void;
 }
 
 interface PosterSpec {
@@ -591,6 +593,225 @@ function createVaultSwitchPlateTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createClubWallTexture(variant: "arcane" | "robotics" | "cyber"): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+
+  if (variant === "arcane") {
+    const g = ctx.createLinearGradient(0, 0, 0, 740);
+    g.addColorStop(0, "#120c24");
+    g.addColorStop(1, "#22133d");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 740);
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.22)";
+    ctx.lineWidth = 2;
+    for (let x = 64; x < 1024; x += 128) {
+      for (let y = 96; y < 700; y += 128) {
+        ctx.beginPath();
+        ctx.arc(x, y, 36, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeRect(x - 18, y - 18, 36, 36);
+      }
+    }
+    ctx.fillStyle = "#0e0a1a";
+    ctx.fillRect(0, 740, 1024, 284);
+    ctx.fillStyle = "#a855f7";
+    ctx.fillRect(0, 736, 1024, 6);
+  } else if (variant === "robotics") {
+    ctx.fillStyle = "#0f1722";
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (let x = 0; x < 1024; x += 256) {
+      for (let y = 0; y < 740; y += 185) {
+        ctx.fillStyle = "#162231";
+        ctx.fillRect(x + 10, y + 10, 236, 165);
+        ctx.strokeStyle = "rgba(45, 212, 191, 0.25)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 10, y + 10, 236, 165);
+        ctx.fillStyle = "#2dd4bf";
+        ctx.fillRect(x + 22, y + 22, 8, 8);
+        ctx.fillRect(x + 226, y + 22, 8, 8);
+      }
+    }
+    ctx.fillStyle = "#091018";
+    ctx.fillRect(0, 740, 1024, 284);
+    ctx.fillStyle = "#14b8a6";
+    ctx.fillRect(0, 736, 1024, 6);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, 740);
+    g.addColorStop(0, "#14090d");
+    g.addColorStop(1, "#260c14");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 740);
+    ctx.strokeStyle = "rgba(244, 63, 94, 0.24)";
+    ctx.lineWidth = 3;
+    for (let x = 48; x < 1024; x += 128) {
+      ctx.beginPath();
+      ctx.moveTo(x, 730);
+      ctx.lineTo(x, 180);
+      ctx.quadraticCurveTo(x + 48, 80, x + 96, 180);
+      ctx.lineTo(x + 96, 730);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#12070a";
+    ctx.fillRect(0, 740, 1024, 284);
+    ctx.fillStyle = "#e11d48";
+    ctx.fillRect(0, 736, 1024, 6);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+
+function createMysteryWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createLinearGradient(0, 0, 0, 1024);
+  g.addColorStop(0, "#090814");
+  g.addColorStop(0.7, "#16102b");
+  g.addColorStop(1, "#0b0816");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  ctx.fillStyle = "rgba(250, 204, 21, 0.35)";
+  for (let i = 0; i < 65; i++) {
+    const sx = (i * 157) % 1000 + 12;
+    const sy = (i * 89) % 680 + 20;
+    ctx.beginPath();
+    ctx.arc(sx, sy, (i % 3) + 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#140e24";
+  ctx.fillRect(0, 760, 1024, 264);
+  ctx.fillStyle = "#eab308";
+  ctx.fillRect(0, 756, 1024, 6);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function createSecretWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#151921";
+  ctx.fillRect(0, 0, 1024, 1024);
+  for (let y = 0; y < 1024; y += 128) {
+    const offset = (y / 128) % 2 === 0 ? 0 : 128;
+    for (let x = -128; x < 1024; x += 256) {
+      ctx.fillStyle = "#1e2430";
+      ctx.fillRect(x + offset + 6, y + 6, 244, 116);
+      ctx.strokeStyle = "#0b0e14";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + offset + 6, y + 6, 244, 116);
+    }
+  }
+  ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+  ctx.fillRect(0, 860, 1024, 18);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+
+function createTvPromoTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 320;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createLinearGradient(0, 0, 512, 320);
+  g.addColorStop(0, "#12091c");
+  g.addColorStop(1, "#2a0e2e");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.strokeStyle = "#e11d48";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, 488, 296);
+
+  ctx.fillStyle = "#e11d48";
+  ctx.beginPath();
+  ctx.roundRect(206, 86, 100, 68, 16);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(244, 104);
+  ctx.lineTo(244, 136);
+  ctx.lineTo(274, 120);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "bold 28px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("IGNITIA BROADCAST TV", 256, 208);
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText("CLICK TV TO WATCH VIDEO", 256, 250);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPortraitShortTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 360;
+  canvas.height = 640;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createLinearGradient(0, 0, 0, 640);
+  g.addColorStop(0, "#160a24");
+  g.addColorStop(0.5, "#2b0d2c");
+  g.addColorStop(1, "#0d0914");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 360, 640);
+
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 336, 616);
+
+  ctx.fillStyle = "#e11d48";
+  ctx.beginPath();
+  ctx.arc(180, 270, 52, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(164, 245);
+  ctx.lineTo(164, 295);
+  ctx.lineTo(208, 270);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "bold 26px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("IGNITIA SHORTS", 180, 385);
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 18px monospace";
+  ctx.fillText("PORTRAIT 9:16", 180, 425);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 16px monospace";
+  ctx.fillText("CLICK TO PLAY", 180, 540);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function NevermoreScene({
   scrollProgress,
   activeRoom,
@@ -609,6 +830,8 @@ export function NevermoreScene({
   mysteryOpen,
   inMysteryRoom,
   onOpenMysteryDoor,
+  onClickTelevision,
+  onClickPortraitShort,
 }: NevermoreSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(scrollProgress);
@@ -628,6 +851,8 @@ export function NevermoreScene({
   const mysteryOpenRef = useRef(mysteryOpen);
   const inMysteryRoomRef = useRef(inMysteryRoom);
   const onOpenMysteryDoorRef = useRef(onOpenMysteryDoor);
+  const onClickTelevisionRef = useRef(onClickTelevision);
+  const onClickPortraitShortRef = useRef(onClickPortraitShort);
 
   useEffect(() => { targetProgressRef.current = scrollProgress; }, [scrollProgress]);
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
@@ -646,6 +871,8 @@ export function NevermoreScene({
   useEffect(() => { mysteryOpenRef.current = mysteryOpen; }, [mysteryOpen]);
   useEffect(() => { inMysteryRoomRef.current = inMysteryRoom; }, [inMysteryRoom]);
   useEffect(() => { onOpenMysteryDoorRef.current = onOpenMysteryDoor; }, [onOpenMysteryDoor]);
+  useEffect(() => { onClickTelevisionRef.current = onClickTelevision; }, [onClickTelevision]);
+  useEffect(() => { onClickPortraitShortRef.current = onClickPortraitShort; }, [onClickPortraitShort]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1379,9 +1606,9 @@ export function NevermoreScene({
     };
 
     const roomCenters: Record<string, { x: number; y: number; z: number }> = {
-      "ai-guild": { x: 16, y: 2.6, z: -34.5 },
+      "ai-guild": { x: 16, y: 2.6, z: -37 },
       "robotics-lab": { x: 16, y: 2.6, z: -64 },
-      "cybersec-club": { x: 58, y: 2.6, z: -38 },
+      "cybersec-club": { x: 62, y: 2.6, z: -38 },
     };
 
     const addClickableClubDoor = (
@@ -1486,6 +1713,27 @@ export function NevermoreScene({
     disposables.push(p0Tex);
     addWallFrame(-5.85, 3.4, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
     addWallFrame(0, 3.8, -23.8, 0, dormTex, 4.8, 3.1);
+
+    // Portrait-mode (9:16) YouTube Short mounted on Foyer East Wall
+    const shortTex = createPortraitShortTexture();
+    const shortMat = new THREE.MeshBasicMaterial({ map: shortTex });
+    const shortFrameGeo = new THREE.BoxGeometry(2.7, 4.65, 0.16);
+    const shortScreenGeo = new THREE.PlaneGeometry(2.45, 4.35);
+    disposables.push(shortTex, shortMat, shortFrameGeo, shortScreenGeo);
+    const addPortraitShortWall = (sx: number, sy: number, sz: number, srotY: number) => {
+      const sg = new THREE.Group();
+      const sFrame = new THREE.Mesh(shortFrameGeo, woodMat);
+      sFrame.userData = { isPortraitShort: true };
+      const sScreen = new THREE.Mesh(shortScreenGeo, shortMat);
+      sScreen.position.z = 0.09;
+      sScreen.userData = { isPortraitShort: true };
+      sg.add(sFrame, sScreen);
+      sg.position.set(sx, sy, sz);
+      sg.rotation.y = srotY;
+      scene.add(sg);
+      clickableDoors.push(sFrame, sScreen);
+    };
+    addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
@@ -1593,14 +1841,17 @@ export function NevermoreScene({
       const g = new THREE.Group();
       const stand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.0), woodMat);
       stand.position.set(0, 0.55, 0);
+      stand.userData = { isTelevision: true };
       const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 0.75), phoneBodyMat);
       cabinet.position.set(0, 1.82, 0);
+      cabinet.userData = { isTelevision: true };
       const sMat = customScreenTex
         ? new THREE.MeshBasicMaterial({ map: customScreenTex })
         : tvScreenMat;
       if (customScreenTex) disposables.push(sMat);
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), sMat);
       screen.position.set(0, 1.85, 0.39);
+      screen.userData = { isTelevision: true };
       const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
       antL.position.set(-0.25, 2.85, 0);
       antL.rotation.z = 0.45;
@@ -1609,11 +1860,14 @@ export function NevermoreScene({
       antR.rotation.z = -0.45;
 
       g.add(stand, cabinet, screen, antL, antR);
+      clickableDoors.push(stand, cabinet, screen);
       disposables.push(stand.geometry, cabinet.geometry, screen.geometry, antL.geometry, antR.geometry);
       if (!customScreenTex) {
         const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), tvGlowMat);
         glowBar.position.set(0, 1.95, 0.4);
+        glowBar.userData = { isTelevision: true };
         g.add(glowBar);
+        clickableDoors.push(glowBar);
         disposables.push(glowBar.geometry);
       }
       g.position.set(x, 0, z);
@@ -1625,17 +1879,33 @@ export function NevermoreScene({
     addSideTableWithLamp(22, -13.1, true, Math.PI);
     addSideTableWithLamp(37.2, -33, true, Math.PI / 2);
 
-    // Enclosed 360° Club Rooms (Bigger 17x17 rooms with Bed, Pillows, Blankets, Lamp & Television!)
+    const tvPromoTex = createTvPromoTexture();
+    disposables.push(tvPromoTex);
+    const clubWallVariants: Array<"arcane" | "robotics" | "cyber"> = ["arcane", "robotics", "cyber"];
+
+    // Enclosed 360° Club Rooms (Bigger 24x24 rooms, each with its own unique wall design!)
     CLUB_ROOMS.forEach((club, idx) => {
       const center = roomCenters[club.id];
-      addHallSegment(center.x, 0, center.z, 17, HALL_H, 17);
-      addChandelier(center.x, HALL_H, center.z, 42);
+      const clubWallTex = createClubWallTexture(clubWallVariants[idx % 3]);
+      const clubWallMat = new THREE.MeshStandardMaterial({
+        map: clubWallTex,
+        roughness: 0.78,
+        metalness: 0.1,
+        side: THREE.FrontSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      });
+      disposables.push(clubWallTex, clubWallMat);
+
+      addHallSegment(center.x, 0, center.z, 24, HALL_H, 24, { customWallMat: clubWallMat });
+      addChandelier(center.x, HALL_H, center.z, 48);
 
       const wallTransforms = [
-        { dx: 0, dz: -8.3, rotY: 0 },
-        { dx: 8.3, dz: 0, rotY: -Math.PI / 2 },
-        { dx: 0, dz: 8.3, rotY: Math.PI },
-        { dx: -8.3, dz: 0, rotY: Math.PI / 2 },
+        { dx: 0, dz: -11.8, rotY: 0 },
+        { dx: 11.8, dz: 0, rotY: -Math.PI / 2 },
+        { dx: 0, dz: 11.8, rotY: Math.PI },
+        { dx: -11.8, dz: 0, rotY: Math.PI / 2 },
       ];
       club.events.forEach((ev, eIdx) => {
         const tex = createPosterTexture({
@@ -1647,26 +1917,26 @@ export function NevermoreScene({
         });
         disposables.push(tex);
         const wt = wallTransforms[eIdx % 4];
-        addWallFrame(center.x + wt.dx, 4.2, center.z + wt.dz, wt.rotY, tex, 2.8, 3.7);
+        addWallFrame(center.x + wt.dx, 4.2, center.z + wt.dz, wt.rotY, tex, 3.0, 3.9);
       });
 
-      // Realistic Dorm/Lounge Furniture inside each Club Room
+      // Realistic Dorm/Lounge Furniture inside each Bigger Club Room
       const blanketColors = ["#6b21a8", "#0f766e", "#881337"];
-      addBedWithBedding(center.x - 4.8, center.z - 4.8, Math.PI / 4, blanketColors[idx % 3]);
-      addSideTableWithLamp(center.x - 1.8, center.z - 6.2, idx === 2, 0);
+      addBedWithBedding(center.x - 7.5, center.z - 7.5, Math.PI / 4, blanketColors[idx % 3]);
+      addSideTableWithLamp(center.x - 3.6, center.z - 8.8, idx === 2, 0);
 
       // Put 3x3 Lock Pattern Clue in AI & Coding Guild, and 4-digit Secret Code ON THE TV SCREEN in Nightshade Robotics!
       if (idx === 0) {
-        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
+        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex);
         const clueTex = createPatternClueTexture();
         disposables.push(clueTex);
-        addWallFrame(center.x + 4.2, 4.2, center.z - 8.3, 0, clueTex, 2.5, 3.2);
+        addWallFrame(center.x + 5.6, 4.2, center.z - 11.8, 0, clueTex, 2.7, 3.4);
       } else if (idx === 1) {
         const codeTex = createVaultCodeTexture();
         disposables.push(codeTex);
-        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75, codeTex);
+        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, codeTex);
       } else {
-        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
+        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex);
       }
     });
 
@@ -1747,12 +2017,24 @@ export function NevermoreScene({
     });
 
     // BIG EMPTY MYSTERY ROOM BEHIND THE MYSTERY DOOR (x = 24..60, z = -146..-110, yBase = 6.5, 36x36)
+    const mysteryWallTex = createMysteryWallTexture();
+    const mysteryWallMat = new THREE.MeshStandardMaterial({
+      map: mysteryWallTex,
+      roughness: 0.75,
+      metalness: 0.12,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    disposables.push(mysteryWallTex, mysteryWallMat);
+
     // Seal outer South wall wings (x = 24..35 and x = 49..60) so they never overlap upperNorthW/E (35..39, 45..49)!
-    addHallSegment(42, 6.5, -128, 36, 12.0, 36, { openSouth: true });
-    const mystSouthW = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), wallMat);
+    addHallSegment(42, 6.5, -128, 36, 12.0, 36, { openSouth: true, customWallMat: mysteryWallMat });
+    const mystSouthW = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), mysteryWallMat);
     mystSouthW.rotation.y = Math.PI;
     mystSouthW.position.set(29.5, 12.5, -110);
-    const mystSouthE = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), wallMat);
+    const mystSouthE = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), mysteryWallMat);
     mystSouthE.rotation.y = Math.PI;
     mystSouthE.position.set(54.5, 12.5, -110);
     scene.add(mystSouthW, mystSouthE);
@@ -1889,10 +2171,11 @@ export function NevermoreScene({
     addChandelier(94, 12.1, -104, 44);
     addChandelier(108, 12.1, -104, 44);
 
-    // Banquet Hall Murals & Heritage Posters
+    // Banquet Hall Murals & Heritage Posters + Portrait 9:16 Short on North Wall
     addWallFrame(117.8, 4.8, -104, -Math.PI / 2, ballTex, 9.0, 5.4);
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
+    addPortraitShortWall(109, 4.8, -121.75, 0);
 
     // Flat Crimson Carpet Mat (no folding!) + Wall-Mounted Secret Vault Switch Lever
     const rugGroup = new THREE.Group();
@@ -1965,7 +2248,18 @@ export function NevermoreScene({
     // =========================================================================
     // BIG SECRET ROOM UNDER THE MAT (yBase = -8.4 -> ceiling at y = -0.4, ZERO floor z-fighting!)
     // =========================================================================
-    addHallSegment(100, -8.4, -104, 26, 8.0, 26);
+    const secretWallTex = createSecretWallTexture();
+    const secretWallMat = new THREE.MeshStandardMaterial({
+      map: secretWallTex,
+      roughness: 0.85,
+      metalness: 0.15,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    disposables.push(secretWallTex, secretWallMat);
+    addHallSegment(100, -8.4, -104, 26, 8.0, 26, { customWallMat: secretWallMat });
     addChandelier(100, -0.6, -104, 42);
 
     // Crates inside Big Secret Room (along North & South walls, never blocking Locker!)
@@ -2217,13 +2511,21 @@ export function NevermoreScene({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const onClick = (e: MouseEvent) => {
-      if (activeRoomRef.current) return;
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableDoors, false);
       if (hits.length > 0) {
         const data = hits[0].object.userData;
+        if (data.isTelevision) {
+          onClickTelevisionRef.current();
+          return;
+        }
+        if (data.isPortraitShort) {
+          onClickPortraitShortRef.current();
+          return;
+        }
+        if (activeRoomRef.current) return;
         if (data.isSwitch) {
           onToggleLightsRef.current();
         } else if (data.isVaultSwitch) {

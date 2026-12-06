@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Lock, X } from "lucide-react";
+import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Lock, Tv, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
@@ -31,6 +31,8 @@ export default function HomePage() {
   const [mysteryOpen, setMysteryOpen] = useState(false);
   const [inMysteryRoom, setInMysteryRoom] = useState(false);
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
+  const [showTvModal, setShowTvModal] = useState(false);
+  const [showShortModal, setShowShortModal] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -129,6 +131,8 @@ export default function HomePage() {
         mysteryOpen={mysteryOpen}
         inMysteryRoom={inMysteryRoom}
         onOpenMysteryDoor={handleOpenMysteryDoor}
+        onClickTelevision={() => setShowTvModal(true)}
+        onClickPortraitShort={() => setShowShortModal(true)}
       />
 
       {showPatternModal && (
@@ -152,6 +156,65 @@ export default function HomePage() {
           }}
           onClose={() => setShowVaultCodeModal(false)}
         />
+      )}
+
+      {/* Television Video Modal (YouTube Landscape) */}
+      {showTvModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl rounded-2xl bg-[#0e0a14] border border-amber-500/45 p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.2em] text-amber-400 uppercase">
+                <Tv className="w-4 h-4" />
+                <span>IGNITIA BROADCAST TELEVISION</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTvModal(false)}
+                className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-white/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/15 bg-black">
+              <iframe
+                className="w-full h-full"
+                src="https://www.youtube.com/embed/yMAwND65Pyg?autoplay=1&rel=0"
+                title="Ignitia Television Broadcast"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Portrait Mode (9:16) YouTube Short Wall Modal */}
+      {showShortModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-[360px] rounded-2xl bg-[#0e0a14] border border-rose-500/45 p-4 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <div className="font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.2em] text-rose-400 uppercase">
+                IGNITIA SHORTS • 9:16 PORTRAIT
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShortModal(false)}
+                className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-white/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="relative w-full aspect-[9/16] rounded-xl overflow-hidden border border-white/15 bg-black">
+              <iframe
+                className="w-full h-full"
+                src="https://www.youtube.com/embed/A6K7S6nRCQA?autoplay=1&rel=0"
+                title="Ignitia Portrait Short"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
       )}
       <HeroGothicCanvas scrollProgress={scrollProgress} />
 
@@ -455,14 +518,24 @@ export default function HomePage() {
             <p className="text-xs text-white/65 mt-0.5">{currentClub.tagline}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveRoom(null)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.18em] hover:brightness-110 transition"
-          >
-            <X className="w-4 h-4" />
-            <span>Exit to Hallway</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowTvModal(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-amber-400/40 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:bg-white/20 transition"
+            >
+              <Tv className="w-4 h-4" />
+              <span>Watch Room TV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRoom(null)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.18em] hover:brightness-110 transition"
+            >
+              <X className="w-4 h-4" />
+              <span>Exit to Hallway</span>
+            </button>
+          </div>
         </div>
       )}
 
