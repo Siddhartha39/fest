@@ -894,7 +894,7 @@ export function NevermoreScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.35;
@@ -914,6 +914,9 @@ export function NevermoreScene({
     const cssVideoEntries: Array<{
       obj: CSS3DObject;
       el: HTMLDivElement;
+      iframe: HTMLIFrameElement;
+      src: string;
+      wasVisible: boolean;
       isVisible: (clamped: number) => boolean;
     }> = [];
 
@@ -936,14 +939,14 @@ export function NevermoreScene({
       div.style.overflow = "hidden";
       div.style.display = "none";
       div.style.opacity = "0";
-      div.style.transition = "opacity 0.45s ease";
+      div.style.transition = "opacity 0.35s ease";
       div.style.pointerEvents = "auto";
 
+      const src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${videoId}&rel=0`;
       const iframe = document.createElement("iframe");
       iframe.style.width = "100%";
       iframe.style.height = "100%";
       iframe.style.border = "0";
-      iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${videoId}&rel=0`;
       iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
       iframe.allowFullscreen = true;
       div.appendChild(iframe);
@@ -954,7 +957,7 @@ export function NevermoreScene({
       obj.scale.set(worldW / pixelW, worldH / pixelH, 1);
       obj.visible = false;
       cssScene.add(obj);
-      cssVideoEntries.push({ obj, el: div, isVisible });
+      cssVideoEntries.push({ obj, el: div, iframe, src, wasVisible: false, isVisible });
     };
 
     const disposables: Array<{ dispose: () => void }> = [];
@@ -1771,54 +1774,6 @@ export function NevermoreScene({
     disposables.push(p0Tex);
     addWallFrame(-5.85, 3.4, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
     addWallFrame(0, 3.8, -23.8, 0, dormTex, 4.8, 3.1);
-
-    // Portrait-mode (9:16) YouTube Short mounted on Foyer East Wall
-    const shortTex = createPortraitShortTexture();
-    const shortMat = new THREE.MeshBasicMaterial({ map: shortTex });
-    const shortFrameGeo = new THREE.BoxGeometry(4.2, 7.45, 0.22);
-    const shortScreenGeo = new THREE.PlaneGeometry(3.85, 6.84);
-    disposables.push(shortTex, shortMat, shortFrameGeo, shortScreenGeo);
-    const addPortraitShortWall = (
-      sx: number,
-      sy: number,
-      sz: number,
-      srotY: number,
-      minScroll: number,
-      maxScroll: number
-    ) => {
-      const sg = new THREE.Group();
-      const sFrame = new THREE.Mesh(shortFrameGeo, woodMat);
-      sFrame.userData = { isPortraitShort: true };
-      const sScreen = new THREE.Mesh(shortScreenGeo, shortMat);
-      sScreen.position.z = 0.12;
-      sScreen.userData = { isPortraitShort: true };
-      sg.add(sFrame, sScreen);
-      sg.position.set(sx, sy, sz);
-      sg.rotation.y = srotY;
-      scene.add(sg);
-      clickableDoors.push(sFrame, sScreen);
-
-      addCssYouTubeScreen(
-        "A6K7S6nRCQA",
-        sx + Math.sin(srotY) * 0.14,
-        sy,
-        sz + Math.cos(srotY) * 0.14,
-        srotY,
-        3.85,
-        6.84,
-        450,
-        800,
-        (c) =>
-          !activeRoomRef.current &&
-          !inSecretRoomRef.current &&
-          !inMysteryRoomRef.current &&
-          c >= minScroll &&
-          c <= maxScroll
-      );
-    };
-    addPortraitShortWall(5.82, 4.6, -5, -Math.PI / 2, 0.14, 0.34);
-    // Shifted to East Wing Corridor Front Wall (facing -X straight ahead)
-    addPortraitShortWall(47.82, 4.7, -18, -Math.PI / 2, 0.30, 0.56);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
@@ -2872,20 +2827,29 @@ export function NevermoreScene({
         f.scale.setScalar(0.88 + Math.sin(elapsed * 10 + idx) * 0.16);
       });
 
+      let anyCssVisible = false;
       cssVideoEntries.forEach((entry) => {
         const show = entry.isVisible(clamped);
-        entry.obj.visible = show;
-        if (show) {
-          entry.el.style.display = "block";
-          entry.el.style.opacity = "1";
-        } else {
-          entry.el.style.opacity = "0";
-          entry.el.style.display = "none";
+        if (show) anyCssVisible = true;
+        if (show !== entry.wasVisible) {
+          entry.wasVisible = show;
+          entry.obj.visible = show;
+          if (show) {
+            entry.iframe.src = entry.src;
+            entry.el.style.display = "block";
+            entry.el.style.opacity = "1";
+          } else {
+            entry.el.style.opacity = "0";
+            entry.el.style.display = "none";
+            entry.iframe.src = "";
+          }
         }
       });
 
       renderer.render(scene, camera);
-      cssRenderer.render(cssScene, camera);
+      if (anyCssVisible) {
+        cssRenderer.render(cssScene, camera);
+      }
       animId = requestAnimationFrame(animate);
     };
 
