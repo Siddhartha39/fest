@@ -1814,8 +1814,8 @@ export function NevermoreScene({
       );
     };
     addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2, 0.14, 0.34);
-    // Shifted from Banquet Hall to East Wing Corridor North Wall
-    addPortraitShortWall(26, 4.0, -23.82, 0, 0.30, 0.56);
+    // Shifted to East Wing Corridor Front Wall (facing -X straight ahead)
+    addPortraitShortWall(47.82, 4.2, -18, -Math.PI / 2, 0.30, 0.56);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
