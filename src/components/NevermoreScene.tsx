@@ -908,6 +908,7 @@ export function NevermoreScene({
     cssRenderer.domElement.style.left = "0";
     cssRenderer.domElement.style.pointerEvents = "none";
     cssRenderer.domElement.style.zIndex = "2";
+    cssRenderer.domElement.style.willChange = "transform";
     container.appendChild(cssRenderer.domElement);
 
     const cssVideoEntries: Array<{
@@ -934,6 +935,8 @@ export function NevermoreScene({
       div.style.background = "#050508";
       div.style.overflow = "hidden";
       div.style.display = "none";
+      div.style.opacity = "0";
+      div.style.transition = "opacity 0.45s ease";
       div.style.pointerEvents = "auto";
 
       const iframe = document.createElement("iframe");
@@ -1772,8 +1775,8 @@ export function NevermoreScene({
     // Portrait-mode (9:16) YouTube Short mounted on Foyer East Wall
     const shortTex = createPortraitShortTexture();
     const shortMat = new THREE.MeshBasicMaterial({ map: shortTex });
-    const shortFrameGeo = new THREE.BoxGeometry(2.7, 4.65, 0.16);
-    const shortScreenGeo = new THREE.PlaneGeometry(2.45, 4.35);
+    const shortFrameGeo = new THREE.BoxGeometry(4.2, 7.45, 0.22);
+    const shortScreenGeo = new THREE.PlaneGeometry(3.85, 6.84);
     disposables.push(shortTex, shortMat, shortFrameGeo, shortScreenGeo);
     const addPortraitShortWall = (
       sx: number,
@@ -1787,7 +1790,7 @@ export function NevermoreScene({
       const sFrame = new THREE.Mesh(shortFrameGeo, woodMat);
       sFrame.userData = { isPortraitShort: true };
       const sScreen = new THREE.Mesh(shortScreenGeo, shortMat);
-      sScreen.position.z = 0.09;
+      sScreen.position.z = 0.12;
       sScreen.userData = { isPortraitShort: true };
       sg.add(sFrame, sScreen);
       sg.position.set(sx, sy, sz);
@@ -1797,14 +1800,14 @@ export function NevermoreScene({
 
       addCssYouTubeScreen(
         "A6K7S6nRCQA",
-        sx + Math.sin(srotY) * 0.11,
+        sx + Math.sin(srotY) * 0.14,
         sy,
-        sz + Math.cos(srotY) * 0.11,
+        sz + Math.cos(srotY) * 0.14,
         srotY,
-        2.45,
-        4.35,
-        360,
-        640,
+        3.85,
+        6.84,
+        450,
+        800,
         (c) =>
           !activeRoomRef.current &&
           !inSecretRoomRef.current &&
@@ -1813,9 +1816,9 @@ export function NevermoreScene({
           c <= maxScroll
       );
     };
-    addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2, 0.14, 0.34);
+    addPortraitShortWall(5.82, 4.6, -5, -Math.PI / 2, 0.14, 0.34);
     // Shifted to East Wing Corridor Front Wall (facing -X straight ahead)
-    addPortraitShortWall(47.82, 4.2, -18, -Math.PI / 2, 0.30, 0.56);
+    addPortraitShortWall(47.82, 4.7, -18, -Math.PI / 2, 0.30, 0.56);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
@@ -1927,32 +1930,32 @@ export function NevermoreScene({
       roomVideoClubId?: string
     ) => {
       const g = new THREE.Group();
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.0), woodMat);
-      stand.position.set(0, 0.55, 0);
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 1.2), woodMat);
+      stand.position.set(0, 0.6, 0);
       stand.userData = { isTelevision: true };
-      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 0.75), phoneBodyMat);
-      cabinet.position.set(0, 1.82, 0);
+      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.95, 0.85), phoneBodyMat);
+      cabinet.position.set(0, 2.18, 0);
       cabinet.userData = { isTelevision: true };
       const sMat = customScreenTex
         ? new THREE.MeshBasicMaterial({ map: customScreenTex })
         : tvScreenMat;
       if (customScreenTex) disposables.push(sMat);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), sMat);
-      screen.position.set(0, 1.85, 0.39);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.58), sMat);
+      screen.position.set(0, 2.2, 0.44);
       screen.userData = { isTelevision: true };
-      const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
-      antL.position.set(-0.25, 2.85, 0);
+      const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6), brassMat);
+      antL.position.set(-0.35, 3.45, 0);
       antL.rotation.z = 0.45;
-      const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
-      antR.position.set(0.25, 2.85, 0);
+      const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6), brassMat);
+      antR.position.set(0.35, 3.45, 0);
       antR.rotation.z = -0.45;
 
       g.add(stand, cabinet, screen, antL, antR);
       clickableDoors.push(stand, cabinet, screen);
       disposables.push(stand.geometry, cabinet.geometry, screen.geometry, antL.geometry, antR.geometry);
       if (!customScreenTex) {
-        const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), tvGlowMat);
-        glowBar.position.set(0, 1.95, 0.4);
+        const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.14), tvGlowMat);
+        glowBar.position.set(0, 2.3, 0.45);
         glowBar.userData = { isTelevision: true };
         g.add(glowBar);
         clickableDoors.push(glowBar);
@@ -1965,14 +1968,14 @@ export function NevermoreScene({
       if (roomVideoClubId) {
         addCssYouTubeScreen(
           "yMAwND65Pyg",
-          x + Math.sin(rotY) * 0.41,
-          1.85,
-          z + Math.cos(rotY) * 0.41,
+          x + Math.sin(rotY) * 0.46,
+          2.2,
+          z + Math.cos(rotY) * 0.46,
           rotY,
-          1.75,
-          1.15,
-          560,
-          368,
+          2.45,
+          1.58,
+          720,
+          464,
           () => activeRoomRef.current === roomVideoClubId
         );
       }
@@ -2679,7 +2682,7 @@ export function NevermoreScene({
 
     const animate = () => {
       const elapsed = clock.getElapsedTime();
-      currentProgress += (targetProgressRef.current - currentProgress) * 0.055;
+      currentProgress += (targetProgressRef.current - currentProgress) * 0.045;
       const clamped = Math.max(0, Math.min(0.992, currentProgress));
       const isLit = lightsOnRef.current;
 
@@ -2872,7 +2875,13 @@ export function NevermoreScene({
       cssVideoEntries.forEach((entry) => {
         const show = entry.isVisible(clamped);
         entry.obj.visible = show;
-        entry.el.style.display = show ? "block" : "none";
+        if (show) {
+          entry.el.style.display = "block";
+          entry.el.style.opacity = "1";
+        } else {
+          entry.el.style.opacity = "0";
+          entry.el.style.display = "none";
+        }
       });
 
       renderer.render(scene, camera);
