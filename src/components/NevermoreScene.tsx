@@ -551,7 +551,10 @@ export function NevermoreScene({
       map: wallTex,
       roughness: 0.7,
       metalness: 0.1,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
     });
     const stoneExteriorMat = new THREE.MeshStandardMaterial({
       map: extStoneTex,
@@ -1437,16 +1440,18 @@ export function NevermoreScene({
       scene.add(g);
     };
 
-    const addTelevision = (x: number, z: number, rotY: number) => {
+    const addTelevision = (x: number, z: number, rotY: number, customScreenTex?: THREE.Texture) => {
       const g = new THREE.Group();
       const stand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.0), woodMat);
       stand.position.set(0, 0.55, 0);
       const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 0.75), phoneBodyMat);
       cabinet.position.set(0, 1.82, 0);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), tvScreenMat);
+      const sMat = customScreenTex
+        ? new THREE.MeshBasicMaterial({ map: customScreenTex })
+        : tvScreenMat;
+      if (customScreenTex) disposables.push(sMat);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), sMat);
       screen.position.set(0, 1.85, 0.39);
-      const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), tvGlowMat);
-      glowBar.position.set(0, 1.95, 0.4);
       const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
       antL.position.set(-0.25, 2.85, 0);
       antL.rotation.z = 0.45;
@@ -1454,15 +1459,14 @@ export function NevermoreScene({
       antR.position.set(0.25, 2.85, 0);
       antR.rotation.z = -0.45;
 
-      g.add(stand, cabinet, screen, glowBar, antL, antR);
-      disposables.push(
-        stand.geometry,
-        cabinet.geometry,
-        screen.geometry,
-        glowBar.geometry,
-        antL.geometry,
-        antR.geometry
-      );
+      g.add(stand, cabinet, screen, antL, antR);
+      disposables.push(stand.geometry, cabinet.geometry, screen.geometry, antL.geometry, antR.geometry);
+      if (!customScreenTex) {
+        const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), tvGlowMat);
+        glowBar.position.set(0, 1.95, 0.4);
+        g.add(glowBar);
+        disposables.push(glowBar.geometry);
+      }
       g.position.set(x, 0, z);
       g.rotation.y = rotY;
       scene.add(g);
@@ -1501,17 +1505,19 @@ export function NevermoreScene({
       const blanketColors = ["#6b21a8", "#0f766e", "#881337"];
       addBedWithBedding(center.x - 4.8, center.z - 4.8, Math.PI / 4, blanketColors[idx % 3]);
       addSideTableWithLamp(center.x - 1.8, center.z - 6.2, idx === 2, 0);
-      addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
 
-      // Secret 3x3 Lock Pattern Clue inside AI & Coding Guild; 4-digit Vault Code inside Nightshade Robotics!
+      // Put 3x3 Lock Pattern Clue in AI & Coding Guild, and 4-digit Secret Code ON THE TV SCREEN in Nightshade Robotics!
       if (idx === 0) {
+        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
         const clueTex = createPatternClueTexture();
         disposables.push(clueTex);
         addWallFrame(center.x + 4.2, 4.2, center.z - 8.3, 0, clueTex, 2.5, 3.2);
       } else if (idx === 1) {
         const codeTex = createVaultCodeTexture();
         disposables.push(codeTex);
-        addWallFrame(center.x + 4.2, 4.2, center.z - 8.3, 0, codeTex, 2.5, 3.2);
+        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75, codeTex);
+      } else {
+        addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
       }
     });
 
@@ -1605,39 +1611,66 @@ export function NevermoreScene({
     addChandelier(42, 18.3, -122, 44);
     addChandelier(42, 18.3, -136, 44);
 
-    // Flock of 5 Animated 3D Black Ravens / Birds that fly out when the Mystery Door opens!
-    const birdMat = new THREE.MeshStandardMaterial({ color: "#0b0a0f", roughness: 0.6 });
-    disposables.push(birdMat);
+    // Flock of 9 Realistic Sculpted 3D Ravens / Birds that fly out when the Mystery Door opens!
+    const birdMat = new THREE.MeshStandardMaterial({ color: "#0b0a0f", roughness: 0.55 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: "#d4af37", roughness: 0.4 });
+    disposables.push(birdMat, beakMat);
     const birds: Array<{
       group: THREE.Group;
-      wingL: THREE.Mesh;
-      wingR: THREE.Mesh;
+      wingL: THREE.Group;
+      wingR: THREE.Group;
       offsetX: number;
       offsetY: number;
       offsetZ: number;
       speed: number;
     }> = [];
 
-    for (let b = 0; b < 5; b++) {
+    for (let b = 0; b < 9; b++) {
       const bGroup = new THREE.Group();
-      const bodyGeo = new THREE.ConeGeometry(0.16, 0.75, 6);
-      const wingGeo = new THREE.BoxGeometry(0.65, 0.04, 0.28);
-      disposables.push(bodyGeo, wingGeo);
-      const bBody = new THREE.Mesh(bodyGeo, birdMat);
-      bBody.rotation.x = Math.PI / 2;
-      const wingL = new THREE.Mesh(wingGeo, birdMat);
-      wingL.position.set(-0.34, 0.05, 0);
-      const wingR = new THREE.Mesh(wingGeo, birdMat);
-      wingR.position.set(0.34, 0.05, 0);
-      bGroup.add(bBody, wingL, wingR);
+      const torsoGeo = new THREE.SphereGeometry(0.16, 8, 8);
+      const headGeo = new THREE.SphereGeometry(0.1, 8, 8);
+      const beakGeo = new THREE.ConeGeometry(0.04, 0.18, 6);
+      const tailGeo = new THREE.ConeGeometry(0.14, 0.42, 4);
+      const innerWingGeo = new THREE.BoxGeometry(0.55, 0.035, 0.24);
+      const tipWingGeo = new THREE.ConeGeometry(0.12, 0.45, 4);
+      disposables.push(torsoGeo, headGeo, beakGeo, tailGeo, innerWingGeo, tipWingGeo);
 
-      const ox = (b - 2) * 0.9;
-      const oy = 9.2 + (b % 3) * 0.85;
-      const oz = -113 - (b % 2) * 1.5;
+      const torso = new THREE.Mesh(torsoGeo, birdMat);
+      torso.scale.set(0.9, 0.8, 1.8);
+      const head = new THREE.Mesh(headGeo, birdMat);
+      head.position.set(0, 0.1, 0.28);
+      const beak = new THREE.Mesh(beakGeo, beakMat);
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 0.08, 0.42);
+      const tail = new THREE.Mesh(tailGeo, birdMat);
+      tail.rotation.x = -Math.PI / 2;
+      tail.position.set(0, 0.02, -0.35);
+
+      const wingL = new THREE.Group();
+      const wLInner = new THREE.Mesh(innerWingGeo, birdMat);
+      wLInner.position.set(-0.28, 0, 0);
+      const wLTip = new THREE.Mesh(tipWingGeo, birdMat);
+      wLTip.rotation.z = Math.PI / 2;
+      wLTip.position.set(-0.72, 0, -0.04);
+      wingL.add(wLInner, wLTip);
+
+      const wingR = new THREE.Group();
+      const wRInner = new THREE.Mesh(innerWingGeo, birdMat);
+      wRInner.position.set(0.28, 0, 0);
+      const wRTip = new THREE.Mesh(tipWingGeo, birdMat);
+      wRTip.rotation.z = -Math.PI / 2;
+      wRTip.position.set(0.72, 0, -0.04);
+      wingR.add(wRInner, wRTip);
+
+      bGroup.add(torso, head, beak, tail, wingL, wingR);
+
+      const ox = (b - 4) * 0.65;
+      const oy = 8.8 + (b % 3) * 0.95;
+      const oz = -112 - (b % 3) * 1.4;
       bGroup.position.set(42 + ox, oy, oz);
       bGroup.visible = false;
       scene.add(bGroup);
-      birds.push({ group: bGroup, wingL, wingR, offsetX: ox, offsetY: oy, offsetZ: oz, speed: 12 + b * 1.8 });
+      birds.push({ group: bGroup, wingL, wingR, offsetX: ox, offsetY: oy, offsetZ: oz, speed: 12 + (b % 4) * 2.2 });
     }
 
     // =========================================================================
@@ -1727,36 +1760,36 @@ export function NevermoreScene({
     scene.add(trapdoorGroup);
 
     // =========================================================================
-    // BIG SECRET ROOM UNDER THE MAT (26x26, x = 87..113, y = -8.0..0.0, z = -117..-91)
+    // BIG SECRET ROOM UNDER THE MAT (yBase = -8.4 -> ceiling at y = -0.4, ZERO floor z-fighting!)
     // =========================================================================
-    addHallSegment(100, -8.0, -104, 26, 8.0, 26);
-    addChandelier(100, -0.2, -104, 42);
+    addHallSegment(100, -8.4, -104, 26, 8.0, 26);
+    addChandelier(100, -0.6, -104, 42);
 
     // Crates inside Big Secret Room (along North & South walls, never blocking Locker!)
     const crateGeo = new THREE.BoxGeometry(1.8, 1.8, 1.8);
     disposables.push(crateGeo);
     [
-      [92, -7.1, -113],
-      [94.2, -7.1, -113.4],
-      [105, -7.1, -94],
+      [92, -7.5, -113],
+      [94.2, -7.5, -113.4],
+      [105, -7.5, -94],
     ].forEach(([cx, cy, cz]) => {
       const crate = new THREE.Mesh(crateGeo, woodMat);
       crate.position.set(cx, cy, cz);
       scene.add(crate);
     });
 
-    // 3D Steel & Brass Locker clearly visible on East Wall (x = 111.5, y = -8.0, z = -104, facing -X)
+    // 3D Steel & Brass Locker clearly visible on East Wall (x = 111.5, y = -8.4, z = -104, facing -X)
     const lockerMat = new THREE.MeshStandardMaterial({ color: "#27303d", metalness: 0.75, roughness: 0.35 });
     disposables.push(lockerMat);
     const lockerBack = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.6, 2.2), lockerMat);
-    lockerBack.position.set(111.8, -5.7, -104);
+    lockerBack.position.set(111.8, -6.1, -104);
     lockerBack.userData = { isLocker: true };
     scene.add(lockerBack);
     clickableDoors.push(lockerBack);
     disposables.push(lockerBack.geometry);
 
     const lockerDoorPivot = new THREE.Group();
-    lockerDoorPivot.position.set(111.0, -5.7, -105.05);
+    lockerDoorPivot.position.set(111.0, -6.1, -105.05);
     const lockerDoor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 2.1), lockerMat);
     lockerDoor.position.set(0, 0, 1.05);
     lockerDoor.userData = { isLocker: true };
@@ -1781,7 +1814,7 @@ export function NevermoreScene({
     keyTooth.position.set(0, -0.15, 0.45);
     keyTooth.userData = { isKey: true };
     keyGroup.add(keyBow, keyShaft, keyTooth);
-    keyGroup.position.set(111.3, -5.6, -104);
+    keyGroup.position.set(111.3, -6.0, -104);
     scene.add(keyGroup);
     clickableDoors.push(keyBow, keyShaft, keyTooth);
     disposables.push(keyBow.geometry, keyShaft.geometry, keyTooth.geometry);

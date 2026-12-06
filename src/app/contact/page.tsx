@@ -1,4 +1,5 @@
 import { Navbar } from "@/components/Navbar";
+import { FaqSection } from "@/components/FaqSection";
 import { TEAM_CONTACTS } from "@/data/fest";
 import { Mail, Phone } from "lucide-react";
 
@@ -43,6 +44,7 @@ export default function ContactPage() {
           ))}
         </div>
       </main>
+      <FaqSection />
     </div>
   );
 }

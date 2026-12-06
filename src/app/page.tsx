@@ -9,7 +9,6 @@ import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
 import { NevermoreScene } from "@/components/NevermoreScene";
 import { PatternLockModal } from "@/components/PatternLockModal";
 import { VaultCodeModal } from "@/components/VaultCodeModal";
-import { FaqSection } from "@/components/FaqSection";
 import { CHAPTERS, CLUB_ROOMS } from "@/data/fest";
 
 const TYPEWRITER_LINE =
@@ -498,11 +497,8 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Giant Scroll Track Driving the 3D Ride & Mansion Walkthrough */}
+      {/* Giant Scroll Track Driving the 3D Ride & Mansion Walkthrough (Pure 3D exploration, FAQ moved to /contact) */}
       <div ref={trackRef} className="relative h-[560vh] w-full pointer-events-none" />
-
-      {/* Solid Finale FAQ & Registration Section */}
-      <FaqSection />
     </div>
   );
 }
