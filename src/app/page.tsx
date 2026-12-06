@@ -33,6 +33,12 @@ export default function HomePage() {
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
   const [showTvModal, setShowTvModal] = useState(false);
   const [showShortModal, setShowShortModal] = useState(false);
+  const [dismissAutoTv, setDismissAutoTv] = useState(false);
+  const [dismissAutoShort, setDismissAutoShort] = useState(false);
+
+  useEffect(() => {
+    setDismissAutoTv(false);
+  }, [activeRoom]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -178,7 +184,7 @@ export default function HomePage() {
             <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/15 bg-black">
               <iframe
                 className="w-full h-full"
-                src="https://www.youtube.com/embed/yMAwND65Pyg?autoplay=1&rel=0"
+                src="https://www.youtube.com/embed/yMAwND65Pyg?autoplay=1&mute=1&playsinline=1&rel=0"
                 title="Ignitia Television Broadcast"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -207,7 +213,7 @@ export default function HomePage() {
             <div className="relative w-full aspect-[9/16] rounded-xl overflow-hidden border border-white/15 bg-black">
               <iframe
                 className="w-full h-full"
-                src="https://www.youtube.com/embed/A6K7S6nRCQA?autoplay=1&rel=0"
+                src="https://www.youtube.com/embed/A6K7S6nRCQA?autoplay=1&mute=1&playsinline=1&rel=0"
                 title="Ignitia Portrait Short"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -499,6 +505,61 @@ export default function HomePage() {
             <X className="w-4 h-4" />
             <span>Exit Mystery Room</span>
           </button>
+        </div>
+      )}
+
+      {/* Auto-Playing Portrait 9:16 Short in Corridor */}
+      {inCorridor && scrollProgress >= 0.34 && scrollProgress <= 0.56 && !dismissAutoShort && !showShortModal && (
+        <div className="fixed left-6 top-24 z-30 w-44 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-rose-500/45 p-2.5 shadow-2xl">
+          <div className="flex items-center justify-between mb-1.5 px-1">
+            <span className="font-[family-name:var(--font-jetbrains-mono)] text-[9px] tracking-[0.18em] text-rose-400 uppercase">
+              CORRIDOR SHORT • LIVE
+            </span>
+            <button
+              type="button"
+              onClick={() => setDismissAutoShort(true)}
+              className="text-white/60 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="relative w-full aspect-[9/16] rounded-xl overflow-hidden border border-white/15 bg-black">
+            <iframe
+              className="w-full h-full"
+              src="https://www.youtube.com/embed/A6K7S6nRCQA?autoplay=1&mute=1&playsinline=1&loop=1&playlist=A6K7S6nRCQA&rel=0"
+              title="Ignitia Corridor Portrait Short"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Auto-Playing Room Television Player when inside a Club Room */}
+      {currentClub && !dismissAutoTv && !showTvModal && (
+        <div className="fixed left-6 top-24 z-30 w-72 sm:w-80 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/45 p-3 shadow-2xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-1.5 font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.18em] text-amber-400 uppercase">
+              <Tv className="w-3.5 h-3.5" />
+              <span>ROOM TV • AUTO-PLAYING</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissAutoTv(true)}
+              className="text-white/60 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/15 bg-black">
+            <iframe
+              className="w-full h-full"
+              src="https://www.youtube.com/embed/yMAwND65Pyg?autoplay=1&mute=1&playsinline=1&loop=1&playlist=yMAwND65Pyg&rel=0"
+              title="Ignitia Room Television"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
         </div>
       )}
 

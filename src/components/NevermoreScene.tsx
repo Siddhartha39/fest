@@ -1734,6 +1734,8 @@ export function NevermoreScene({
       clickableDoors.push(sFrame, sScreen);
     };
     addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2);
+    // Shifted from Banquet Hall to East Wing Corridor North Wall
+    addPortraitShortWall(26, 4.0, -23.82, 0);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
@@ -2171,11 +2173,10 @@ export function NevermoreScene({
     addChandelier(94, 12.1, -104, 44);
     addChandelier(108, 12.1, -104, 44);
 
-    // Banquet Hall Murals & Heritage Posters + Portrait 9:16 Short on North Wall
+    // Banquet Hall Murals & Heritage Posters
     addWallFrame(117.8, 4.8, -104, -Math.PI / 2, ballTex, 9.0, 5.4);
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
-    addPortraitShortWall(109, 4.8, -121.75, 0);
 
     // Flat Crimson Carpet Mat (no folding!) + Wall-Mounted Secret Vault Switch Lever
     const rugGroup = new THREE.Group();
