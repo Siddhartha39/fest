@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Sparkles, X } from "lucide-react";
+import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Lock, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
 import { NevermoreScene } from "@/components/NevermoreScene";
+import { PatternLockModal } from "@/components/PatternLockModal";
 import { FaqSection } from "@/components/FaqSection";
 import { CHAPTERS, CLUB_ROOMS } from "@/data/fest";
 
@@ -22,8 +23,11 @@ export default function HomePage() {
   const [nearDoor, setNearDoor] = useState<string | null>(null);
   const [matOpen, setMatOpen] = useState(false);
   const [inSecretRoom, setInSecretRoom] = useState(false);
+  const [lockerUnlocked, setLockerUnlocked] = useState(false);
+  const [showPatternModal, setShowPatternModal] = useState(false);
   const [hasKey, setHasKey] = useState(false);
   const [mysteryOpen, setMysteryOpen] = useState(false);
+  const [inMysteryRoom, setInMysteryRoom] = useState(false);
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,20 +75,21 @@ export default function HomePage() {
 
   const currentClub = CLUB_ROOMS.find((c) => c.id === activeRoom) ?? null;
   const nearClub = CLUB_ROOMS.find((c) => c.id === nearDoor) ?? null;
-  const heroOpacity = activeRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
-  const needsSwitch = !activeRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
-  const inCorridor = !activeRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
 
   const handleOpenMysteryDoor = () => {
     if (hasKey) {
       setMysteryOpen(true);
-      setMysteryMsg("Mystery Door unlocked! Explore the Secret Trophy Chamber.");
+      setInMysteryRoom(true);
+      setMysteryMsg("Mystery Door unlocked! Welcome to the Mystery Room.");
     } else {
-      setMysteryMsg("Locked! Check under the crimson carpet mat in the Banquet Hall to find the Golden Key.");
+      setMysteryMsg("Mystery Door is locked! Find the Golden Key hidden in the mansion.");
     }
   };
 
-  const inBanquetHall = !activeRoom && !inSecretRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
+  const heroOpacity = activeRoom || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
+  const needsSwitch = !activeRoom && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
+  const inCorridor = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
+  const inBanquetHall = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
 
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
@@ -103,14 +108,29 @@ export default function HomePage() {
         onToggleMat={() => setMatOpen((prev) => !prev)}
         inSecretRoom={inSecretRoom}
         onEnterSecretRoom={setInSecretRoom}
+        lockerUnlocked={lockerUnlocked}
+        onClickLocker={() => {
+          if (!lockerUnlocked) setShowPatternModal(true);
+        }}
         hasKey={hasKey}
         onPickupKey={() => {
           setHasKey(true);
-          setMysteryMsg("Golden Key collected! Return to the Banquet Hall and open the Mystery Door.");
+          setMysteryMsg("Golden Key collected! Head back to the Upper Gallery Mystery Door.");
         }}
         mysteryOpen={mysteryOpen}
+        inMysteryRoom={inMysteryRoom}
         onOpenMysteryDoor={handleOpenMysteryDoor}
       />
+
+      {showPatternModal && (
+        <PatternLockModal
+          onSuccess={() => {
+            setLockerUnlocked(true);
+            setShowPatternModal(false);
+          }}
+          onClose={() => setShowPatternModal(false)}
+        />
+      )}
       <HeroGothicCanvas scrollProgress={scrollProgress} />
 
       {/* Hero Split Overlay (Main Gate) */}
@@ -291,47 +311,26 @@ export default function HomePage() {
         </>
       )}
 
-      {/* Banquet Hall Mystery Door & Secret Room Under Mat Controls */}
-      {inBanquetHall && (
-        <div className="fixed bottom-20 left-6 sm:left-12 z-30 max-w-sm p-4 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/40 shadow-2xl space-y-3">
-          <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] text-amber-400 uppercase flex items-center gap-2">
-            <KeyRound className="w-3.5 h-3.5" />
-            <span>MYSTERY DOOR PUZZLE</span>
-          </div>
-          <p className="text-xs text-white/75 leading-relaxed">
-            {mysteryMsg ??
-              "The giant Mystery Door is locked. Lift the crimson carpet mat to search the secret room underneath."}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {!matOpen && (
-              <button
-                type="button"
-                onClick={() => setMatOpen(true)}
-                className="px-4 py-2 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.14em] hover:bg-amber-500/30 transition"
-              >
-                Lift Carpet Mat
-              </button>
-            )}
-            {matOpen && !hasKey && (
-              <button
-                type="button"
-                onClick={() => setInSecretRoom(true)}
-                className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.14em] hover:brightness-110 transition"
-              >
-                Enter Secret Room
-              </button>
-            )}
-            {hasKey && !mysteryOpen && (
-              <button
-                type="button"
-                onClick={handleOpenMysteryDoor}
-                className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.14em] hover:brightness-110 transition inline-flex items-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Open Mystery Door</span>
-              </button>
-            )}
-          </div>
+      {/* No instruction to open carpet! Only show Enter Stairs once user discovers & clicks the folded carpet */}
+      {inBanquetHall && matOpen && !hasKey && (
+        <div className="fixed bottom-20 left-6 sm:left-12 z-30">
+          <button
+            type="button"
+            onClick={() => setInSecretRoom(true)}
+            className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition shadow-2xl"
+          >
+            Descend Secret Stairs
+          </button>
+        </div>
+      )}
+
+      {/* Subtle status toast when Mystery Door is clicked or Key is collected */}
+      {mysteryMsg && !inSecretRoom && !inMysteryRoom && (
+        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 rounded-full bg-[#0b0912]/92 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-xs shadow-xl flex items-center gap-3">
+          <span>{mysteryMsg}</span>
+          <button type="button" onClick={() => setMysteryMsg(null)} className="text-white/60 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -340,24 +339,40 @@ export default function HomePage() {
         <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/45 shadow-2xl">
           <div>
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-amber-400 uppercase">
-              SECRET VAULT UNDER THE MAT • SCROLL TO LOOK AROUND
+              SECRET VAULT UNDER THE MAT • SCROLL TO EXPLORE
             </div>
             <h2 className="font-[family-name:var(--font-cinzel)] text-2xl font-bold text-[#f4efe6] mt-1">
-              {hasKey ? "Golden Key Collected!" : "Find the Hidden Golden Key"}
+              {hasKey
+                ? "Golden Key Collected!"
+                : lockerUnlocked
+                ? "Locker Unlocked — Pick Up the Key!"
+                : "Locked Steel Locker"}
             </h2>
             <p className="text-xs text-white/65 mt-0.5">
               {hasKey
-                ? "Return upstairs to the Banquet Hall and unlock the Mystery Door."
-                : "Search the crates and antique treasure chest—click the Golden Key to pick it up."}
+                ? "Return upstairs to the Upper Gallery and click the Mystery Door."
+                : lockerUnlocked
+                ? "Click the glowing Golden Key inside the locker to pick it up."
+                : "Click the Locker to draw the 3×3 lock pattern."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!hasKey && (
+            {!lockerUnlocked && (
+              <button
+                type="button"
+                onClick={() => setShowPatternModal(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-500 to-amber-500 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
+              >
+                <Lock className="w-4 h-4" />
+                <span>Unlock Locker</span>
+              </button>
+            )}
+            {lockerUnlocked && !hasKey && (
               <button
                 type="button"
                 onClick={() => {
                   setHasKey(true);
-                  setMysteryMsg("Golden Key collected! Return to the Banquet Hall and open the Mystery Door.");
+                  setMysteryMsg("Golden Key collected! Head back to the Upper Gallery Mystery Door.");
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
               >
@@ -374,6 +389,31 @@ export default function HomePage() {
               <span>Return to Hall</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Inside Big Mystery Room HUD */}
+      {inMysteryRoom && (
+        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-purple-500/45 shadow-2xl">
+          <div>
+            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-purple-400 uppercase">
+              MYSTERY ROOM UNLOCKED • SCROLL TO EXPLORE 360°
+            </div>
+            <h2 className="font-[family-name:var(--font-cinzel)] text-2xl font-bold text-[#f4efe6] mt-1">
+              The Grand Mystery Chamber
+            </h2>
+            <p className="text-xs text-white/65 mt-0.5">
+              A spacious 36×36 hall ready for your custom Ignitia exhibits.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setInMysteryRoom(false)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
+          >
+            <X className="w-4 h-4" />
+            <span>Exit Mystery Room</span>
+          </button>
         </div>
       )}
 
