@@ -500,6 +500,97 @@ function createLockerLabelTexture(num: number): THREE.CanvasTexture {
   return tex;
 }
 
+function createBanquetWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+
+  // Rich crimson-burgundy gothic damask upper wall
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, 720);
+  wallGrad.addColorStop(0, "#1a0710");
+  wallGrad.addColorStop(0.5, "#2d0b19");
+  wallGrad.addColorStop(1, "#1e0812");
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, 1024, 720);
+
+  // Subtle gilded gothic diamond damask pattern
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.14)";
+  ctx.lineWidth = 2;
+  for (let y = 70; y < 700; y += 96) {
+    for (let x = 64; x < 1024; x += 96) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 34);
+      ctx.lineTo(x + 28, y);
+      ctx.lineTo(x, y + 34);
+      ctx.lineTo(x - 28, y);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(212, 175, 55, 0.12)";
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Ornate gold crown molding at top
+  ctx.fillStyle = "#24130a";
+  ctx.fillRect(0, 0, 1024, 48);
+  ctx.fillStyle = "#d4af37";
+  ctx.fillRect(0, 44, 1024, 8);
+
+  // Dark carved mahogany wainscoting at bottom (y = 720..1024)
+  ctx.fillStyle = "#1d1009";
+  ctx.fillRect(0, 720, 1024, 304);
+  ctx.fillStyle = "#d4af37";
+  ctx.fillRect(0, 716, 1024, 8);
+
+  // Recessed gold-trimmed gothic panels along wainscoting
+  for (let px = 32; px < 1000; px += 192) {
+    ctx.fillStyle = "#140b06";
+    ctx.fillRect(px, 752, 160, 232);
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(px, 752, 160, 232);
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.2)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 14, 766, 132, 204);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function createVaultSwitchPlateTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 384;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#110d17";
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.strokeStyle = "#2dd4bf";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, 236, 364);
+  ctx.fillStyle = "#2dd4bf";
+  ctx.font = "bold 24px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("SECRET VAULT", 128, 62);
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText("CODE LEVER", 128, 96);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px monospace";
+  ctx.fillText("CLICK TO ENTER", 128, 342);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function NevermoreScene({
   scrollProgress,
   activeRoom,
@@ -1156,8 +1247,10 @@ export function NevermoreScene({
         openSouth?: boolean;
         openEast?: boolean;
         openWest?: boolean;
+        customWallMat?: THREE.Material;
       } = {}
     ) => {
+      const segWallMat = options.customWallMat ?? wallMat;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(x, yBase, z);
@@ -1199,27 +1292,27 @@ export function NevermoreScene({
       disposables.push(ridgeGeo);
 
       if (!options.openNorth) {
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), segWallMat);
         wall.position.set(x, yBase + h / 2, z - d / 2);
         scene.add(wall);
         disposables.push(wall.geometry);
       }
       if (!options.openSouth) {
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), segWallMat);
         wall.rotation.y = Math.PI;
         wall.position.set(x, yBase + h / 2, z + d / 2);
         scene.add(wall);
         disposables.push(wall.geometry);
       }
       if (!options.openEast) {
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(d, h), wallMat);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(d, h), segWallMat);
         wall.rotation.y = -Math.PI / 2;
         wall.position.set(x + w / 2, yBase + h / 2, z);
         scene.add(wall);
         disposables.push(wall.geometry);
       }
       if (!options.openWest) {
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(d, h), wallMat);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(d, h), segWallMat);
         wall.rotation.y = Math.PI / 2;
         wall.position.set(x - w / 2, yBase + h / 2, z);
         scene.add(wall);
@@ -1746,15 +1839,52 @@ export function NevermoreScene({
     }
 
     // GRAND BANQUET & PARLOUR HALL (x = 82..118, z = -122..-86, 36x36, height = 12.2)
-    addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true });
-    const banqWestN = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
+    const banquetWallTex = createBanquetWallTexture();
+    const banquetWallMat = new THREE.MeshStandardMaterial({
+      map: banquetWallTex,
+      roughness: 0.72,
+      metalness: 0.12,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    disposables.push(banquetWallTex, banquetWallMat);
+
+    addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true, customWallMat: banquetWallMat });
+    const banqWestN = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), banquetWallMat);
     banqWestN.rotation.y = Math.PI / 2;
     banqWestN.position.set(82, 6.1, -116);
-    const banqWestS = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
+    const banqWestS = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), banquetWallMat);
     banqWestS.rotation.y = Math.PI / 2;
     banqWestS.position.set(82, 6.1, -92);
     scene.add(banqWestN, banqWestS);
     disposables.push(banqWestN.geometry, banqWestS.geometry);
+
+    // 3D Carved Mahogany Pilasters & Gilded Wall Sconces around the Big Hall Walls
+    const pilasterGeo = new THREE.BoxGeometry(0.65, 12.0, 0.65);
+    const sconceArmGeo = new THREE.BoxGeometry(0.18, 0.18, 0.45);
+    const sconceBulbGeo = new THREE.SphereGeometry(0.16, 8, 8);
+    const sconceBulbMat = new THREE.MeshBasicMaterial({ color: "#fde68a" });
+    disposables.push(pilasterGeo, sconceArmGeo, sconceBulbGeo, sconceBulbMat);
+    [
+      [90, -121.65, 0],
+      [110, -121.65, 0],
+      [90, -86.35, Math.PI],
+      [110, -86.35, Math.PI],
+      [117.65, -114, -Math.PI / 2],
+      [117.65, -94, -Math.PI / 2],
+    ].forEach(([px, pz, prot]) => {
+      const pilaster = new THREE.Mesh(pilasterGeo, woodMat);
+      pilaster.position.set(px, 6.0, pz);
+      scene.add(pilaster);
+      const sconceArm = new THREE.Mesh(sconceArmGeo, brassMat);
+      sconceArm.position.set(px + Math.sin(prot) * 0.45, 5.2, pz + Math.cos(prot) * 0.45);
+      sconceArm.rotation.y = prot;
+      const sconceBulb = new THREE.Mesh(sconceBulbGeo, sconceBulbMat);
+      sconceBulb.position.set(px + Math.sin(prot) * 0.58, 5.42, pz + Math.cos(prot) * 0.58);
+      scene.add(sconceArm, sconceBulb);
+    });
 
     addChandelier(94, 12.1, -104, 44);
     addChandelier(108, 12.1, -104, 44);
@@ -1764,7 +1894,7 @@ export function NevermoreScene({
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
 
-    // Flat Crimson Carpet Mat (no folding!) + Secret Vault Switch Lever on Pedestal
+    // Flat Crimson Carpet Mat (no folding!) + Wall-Mounted Secret Vault Switch Lever
     const rugGroup = new THREE.Group();
     const rugGeo = new THREE.BoxGeometry(10, 0.08, 10);
     const rugMat = new THREE.MeshStandardMaterial({ color: "#580c18", roughness: 0.9 });
@@ -1774,23 +1904,29 @@ export function NevermoreScene({
     scene.add(rugGroup);
     disposables.push(rugGeo, rugMat);
 
-    // 3D Secret Vault Switch Lever Pedestal near Banquet Hall Entrance (x = 85.5, z = -98)
-    const vPed = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), trimStoneMat);
-    vPed.position.set(85.5, 1.1, -98);
-    vPed.userData = { isVaultSwitch: true };
-    const vLever = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 8), brassMat);
-    vLever.position.set(85.5, 2.45, -98);
+    // 3D Wall-Mounted Secret Vault Code Lever Switch on West Banquet Wall (x = 82.12, z = -94.5)
+    const vPlateTex = createVaultSwitchPlateTexture();
+    const vPlateMat = new THREE.MeshBasicMaterial({ map: vPlateTex });
+    const vBackplate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 1.45), trimStoneMat);
+    vBackplate.position.set(82.1, 3.2, -94.5);
+    vBackplate.userData = { isVaultSwitch: true };
+    const vFace = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 2.08), vPlateMat);
+    vFace.rotation.y = Math.PI / 2;
+    vFace.position.set(82.2, 3.2, -94.5);
+    vFace.userData = { isVaultSwitch: true };
+    const vLever = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.95, 8), brassMat);
+    vLever.position.set(82.38, 3.1, -94.5);
     vLever.rotation.z = -0.55;
     vLever.userData = { isVaultSwitch: true };
     const vOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.SphereGeometry(0.16, 10, 10),
       new THREE.MeshBasicMaterial({ color: "#2dd4bf" })
     );
-    vOrb.position.set(85.5, 2.25, -97.4);
+    vOrb.position.set(82.24, 3.85, -94.5);
     vOrb.userData = { isVaultSwitch: true };
-    scene.add(vPed, vLever, vOrb);
-    clickableDoors.push(vPed, vLever, vOrb);
-    disposables.push(vPed.geometry, vLever.geometry, vOrb.geometry, vOrb.material);
+    scene.add(vBackplate, vFace, vLever, vOrb);
+    clickableDoors.push(vBackplate, vFace, vLever, vOrb);
+    disposables.push(vPlateTex, vPlateMat, vBackplate.geometry, vFace.geometry, vLever.geometry, vOrb.geometry, vOrb.material);
 
     // Secret Stairs placed cleanly along the SIDE (z = -113.5, x = 88.5..95.5) so the center & locker are 100% open!
     const trapdoorGroup = new THREE.Group();
