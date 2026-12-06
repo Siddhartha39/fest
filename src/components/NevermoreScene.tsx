@@ -1228,7 +1228,7 @@ export function NevermoreScene({
 
     const roomCenters: Record<string, { x: number; y: number; z: number }> = {
       "ai-guild": { x: 16, y: 2.6, z: -34.5 },
-      "robotics-lab": { x: 30, y: 2.6, z: -2 },
+      "robotics-lab": { x: 16, y: 2.6, z: -64 },
       "cybersec-club": { x: 58, y: 2.6, z: -38 },
     };
 
@@ -1696,12 +1696,13 @@ export function NevermoreScene({
     disposables.push(vPed.geometry, vLever.geometry, vOrb.geometry, vOrb.material);
 
     // Secret Stairs Under the Carpet Mat descending West -> East into BIG Secret Room (y = 0 -> -8.0)
+    // Centered cleanly under the 10x10 carpet at x = 100 so nothing peeks out before password!
     const trapdoorGroup = new THREE.Group();
     const trapFrame = new THREE.Mesh(
       new THREE.BoxGeometry(6.8, 0.14, 4.4),
       new THREE.MeshBasicMaterial({ color: "#fbbf24" })
     );
-    trapFrame.position.set(92.5, 0.02, -104);
+    trapFrame.position.set(99.5, 0.02, -104);
     trapFrame.userData = { isTrapdoor: true };
     trapdoorGroup.add(trapFrame);
     clickableDoors.push(trapFrame);
@@ -1709,12 +1710,13 @@ export function NevermoreScene({
 
     for (let s = 0; s < 14; s++) {
       const sStep = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 3.8), floorMat);
-      sStep.position.set(89.5 + s * 0.55, -0.35 - s * 0.54, -104);
+      sStep.position.set(96.5 + s * 0.55, -0.35 - s * 0.54, -104);
       sStep.userData = { isTrapdoor: true };
       trapdoorGroup.add(sStep);
       clickableDoors.push(sStep);
       disposables.push(sStep.geometry);
     }
+    trapdoorGroup.visible = false;
     scene.add(trapdoorGroup);
 
     // =========================================================================
@@ -1969,7 +1971,11 @@ export function NevermoreScene({
         } else if (data.isVaultSwitch) {
           onClickVaultSwitchRef.current();
         } else if (data.isTrapdoor) {
-          onEnterSecretRoomRef.current(true);
+          if (matOpenRef.current) {
+            onEnterSecretRoomRef.current(true);
+          } else {
+            onClickVaultSwitchRef.current();
+          }
         } else if (data.isLocker) {
           onClickLockerRef.current();
         } else if (data.isKey) {
@@ -2024,6 +2030,7 @@ export function NevermoreScene({
       vLever.rotation.z += (vLeverTarget - vLever.rotation.z) * 0.1;
       const targetRugZ = matOpenRef.current ? -94.0 : -104;
       rugGroup.position.z += (targetRugZ - rugGroup.position.z) * 0.08;
+      trapdoorGroup.visible = matOpenRef.current;
 
       const lockerDoorTarget = lockerUnlockedRef.current ? -1.45 : 0;
       lockerDoorPivot.rotation.y += (lockerDoorTarget - lockerDoorPivot.rotation.y) * 0.1;
