@@ -1592,8 +1592,16 @@ export function NevermoreScene({
     });
 
     // BIG EMPTY MYSTERY ROOM BEHIND THE MYSTERY DOOR (x = 24..60, z = -146..-110, yBase = 6.5, 36x36)
-    // Note: South wall is omitted (openSouth: true) because upperNorthW/E/Top already seal z = -110 cleanly without z-fighting!
+    // Seal outer South wall wings (x = 24..35 and x = 49..60) so they never overlap upperNorthW/E (35..39, 45..49)!
     addHallSegment(42, 6.5, -128, 36, 12.0, 36, { openSouth: true });
+    const mystSouthW = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), wallMat);
+    mystSouthW.rotation.y = Math.PI;
+    mystSouthW.position.set(29.5, 12.5, -110);
+    const mystSouthE = new THREE.Mesh(new THREE.PlaneGeometry(11, 12.0), wallMat);
+    mystSouthE.rotation.y = Math.PI;
+    mystSouthE.position.set(54.5, 12.5, -110);
+    scene.add(mystSouthW, mystSouthE);
+    disposables.push(mystSouthW.geometry, mystSouthE.geometry);
     addChandelier(42, 18.3, -122, 44);
     addChandelier(42, 18.3, -136, 44);
 
@@ -1695,8 +1703,7 @@ export function NevermoreScene({
     clickableDoors.push(vPed, vLever, vOrb);
     disposables.push(vPed.geometry, vLever.geometry, vOrb.geometry, vOrb.material);
 
-    // Secret Stairs Under the Carpet Mat descending West -> East into BIG Secret Room (y = 0 -> -8.0)
-    // Centered cleanly under the 10x10 carpet at x = 100 so nothing peeks out before password!
+    // Secret Stairs placed cleanly along the SIDE (z = -113.5, x = 88.5..95.5) so the center & locker are 100% open!
     const trapdoorGroup = new THREE.Group();
     const trapFrame = new THREE.Mesh(
       new THREE.BoxGeometry(6.8, 0.14, 4.4),
@@ -1709,8 +1716,8 @@ export function NevermoreScene({
     disposables.push(trapFrame.geometry, trapFrame.material);
 
     for (let s = 0; s < 14; s++) {
-      const sStep = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 3.8), floorMat);
-      sStep.position.set(96.5 + s * 0.55, -0.35 - s * 0.54, -104);
+      const sStep = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 3.6), floorMat);
+      sStep.position.set(88.5 + s * 0.55, -0.35 - s * 0.54, -114.2);
       sStep.userData = { isTrapdoor: true };
       trapdoorGroup.add(sStep);
       clickableDoors.push(sStep);
@@ -2075,12 +2082,13 @@ export function NevermoreScene({
         ambient.intensity = 0.92;
         camLight.intensity = 52;
       } else if (inSecretRoomRef.current) {
-        // Realistic smooth stair descent down into Big Secret Room, then 360° surround!
+        // Realistic smooth stair descent along side wall into open center of Big Secret Room!
         secretDescentT = Math.min(1, secretDescentT + 0.018);
         if (secretDescentT < 1) {
-          const sx = 88 + secretDescentT * 10;
+          const sx = 89 + secretDescentT * 10;
           const sy = 1.8 - secretDescentT * 6.8;
-          camera.position.set(sx, sy, -104);
+          const sz = -114.2 + secretDescentT * 10.2;
+          camera.position.set(sx, sy, sz);
           camera.lookAt(111.5, -5.6, -104);
         } else {
           const angle = clamped * Math.PI * 2;
