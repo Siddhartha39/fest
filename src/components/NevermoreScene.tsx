@@ -11,6 +11,14 @@ interface NevermoreSceneProps {
   lightsOn: boolean;
   onToggleLights: () => void;
   onNearDoor: (clubId: string | null) => void;
+  matOpen: boolean;
+  onToggleMat: () => void;
+  inSecretRoom: boolean;
+  onEnterSecretRoom: (enter: boolean) => void;
+  hasKey: boolean;
+  onPickupKey: () => void;
+  mysteryOpen: boolean;
+  onOpenMysteryDoor: () => void;
 }
 
 interface PosterSpec {
@@ -276,6 +284,28 @@ function createSwitchboardTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createMysterySignTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 160;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#160912";
+  ctx.fillRect(0, 0, 640, 160);
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 624, 144);
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "bold 40px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("MYSTERY DOOR", 320, 72);
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 22px monospace";
+  ctx.fillText("FIND KEY TO OPEN DOOR", 320, 120);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createHandlePointerTexture(accent: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 384;
@@ -324,6 +354,14 @@ export function NevermoreScene({
   lightsOn,
   onToggleLights,
   onNearDoor,
+  matOpen,
+  onToggleMat,
+  inSecretRoom,
+  onEnterSecretRoom,
+  hasKey,
+  onPickupKey,
+  mysteryOpen,
+  onOpenMysteryDoor,
 }: NevermoreSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(scrollProgress);
@@ -332,30 +370,29 @@ export function NevermoreScene({
   const lightsOnRef = useRef(lightsOn);
   const onToggleLightsRef = useRef(onToggleLights);
   const onNearDoorRef = useRef(onNearDoor);
+  const matOpenRef = useRef(matOpen);
+  const onToggleMatRef = useRef(onToggleMat);
+  const inSecretRoomRef = useRef(inSecretRoom);
+  const onEnterSecretRoomRef = useRef(onEnterSecretRoom);
+  const hasKeyRef = useRef(hasKey);
+  const onPickupKeyRef = useRef(onPickupKey);
+  const mysteryOpenRef = useRef(mysteryOpen);
+  const onOpenMysteryDoorRef = useRef(onOpenMysteryDoor);
 
-  useEffect(() => {
-    targetProgressRef.current = scrollProgress;
-  }, [scrollProgress]);
-
-  useEffect(() => {
-    activeRoomRef.current = activeRoom;
-  }, [activeRoom]);
-
-  useEffect(() => {
-    onSelectRoomRef.current = onSelectRoom;
-  }, [onSelectRoom]);
-
-  useEffect(() => {
-    lightsOnRef.current = lightsOn;
-  }, [lightsOn]);
-
-  useEffect(() => {
-    onToggleLightsRef.current = onToggleLights;
-  }, [onToggleLights]);
-
-  useEffect(() => {
-    onNearDoorRef.current = onNearDoor;
-  }, [onNearDoor]);
+  useEffect(() => { targetProgressRef.current = scrollProgress; }, [scrollProgress]);
+  useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
+  useEffect(() => { onSelectRoomRef.current = onSelectRoom; }, [onSelectRoom]);
+  useEffect(() => { lightsOnRef.current = lightsOn; }, [lightsOn]);
+  useEffect(() => { onToggleLightsRef.current = onToggleLights; }, [onToggleLights]);
+  useEffect(() => { onNearDoorRef.current = onNearDoor; }, [onNearDoor]);
+  useEffect(() => { matOpenRef.current = matOpen; }, [matOpen]);
+  useEffect(() => { onToggleMatRef.current = onToggleMat; }, [onToggleMat]);
+  useEffect(() => { inSecretRoomRef.current = inSecretRoom; }, [inSecretRoom]);
+  useEffect(() => { onEnterSecretRoomRef.current = onEnterSecretRoom; }, [onEnterSecretRoom]);
+  useEffect(() => { hasKeyRef.current = hasKey; }, [hasKey]);
+  useEffect(() => { onPickupKeyRef.current = onPickupKey; }, [onPickupKey]);
+  useEffect(() => { mysteryOpenRef.current = mysteryOpen; }, [mysteryOpen]);
+  useEffect(() => { onOpenMysteryDoorRef.current = onOpenMysteryDoor; }, [onOpenMysteryDoor]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1407,31 +1444,151 @@ export function NevermoreScene({
     }
 
     // GRAND BANQUET & PARLOUR HALL (x = 82..118, z = -122..-86, 36x36, height = 12.2)
-    addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true });
+    addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true, openEast: true });
     const banqWestN = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
     banqWestN.rotation.y = Math.PI / 2;
     banqWestN.position.set(82, 6.1, -116);
     const banqWestS = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
     banqWestS.rotation.y = Math.PI / 2;
     banqWestS.position.set(82, 6.1, -92);
-    scene.add(banqWestN, banqWestS);
-    disposables.push(banqWestN.geometry, banqWestS.geometry);
+    // Banquet East Wall panels leaving z = -107..-101 open for the Big Mystery Door!
+    const banqEastN = new THREE.Mesh(new THREE.PlaneGeometry(15, 12.2), wallMat);
+    banqEastN.rotation.y = -Math.PI / 2;
+    banqEastN.position.set(118, 6.1, -114.5);
+    const banqEastS = new THREE.Mesh(new THREE.PlaneGeometry(15, 12.2), wallMat);
+    banqEastS.rotation.y = -Math.PI / 2;
+    banqEastS.position.set(118, 6.1, -93.5);
+    const banqEastTop = new THREE.Mesh(new THREE.PlaneGeometry(6, 5.8), wallMat);
+    banqEastTop.rotation.y = -Math.PI / 2;
+    banqEastTop.position.set(118, 9.3, -104);
+    scene.add(banqWestN, banqWestS, banqEastN, banqEastS, banqEastTop);
+    disposables.push(
+      banqWestN.geometry,
+      banqWestS.geometry,
+      banqEastN.geometry,
+      banqEastS.geometry,
+      banqEastTop.geometry
+    );
+
+    // =========================================================================
+    // BIG MYSTERY DOOR (x = 117.8, z = -104) + SECRET TROPHY VAULT BEHIND IT
+    // =========================================================================
+    const mysterySignTex = createMysterySignTexture();
+    const mysterySignGeo = new THREE.PlaneGeometry(5.8, 1.45);
+    const mysterySignMat = new THREE.MeshBasicMaterial({ map: mysterySignTex });
+    disposables.push(mysterySignTex, mysterySignGeo, mysterySignMat);
+    const mysterySign = new THREE.Mesh(mysterySignGeo, mysterySignMat);
+    mysterySign.rotation.y = -Math.PI / 2;
+    mysterySign.position.set(117.7, 7.35, -104);
+    mysterySign.userData = { isMysteryDoor: true };
+    scene.add(mysterySign);
+    clickableDoors.push(mysterySign);
+
+    const mysteryPivotN = new THREE.Group();
+    mysteryPivotN.position.set(117.8, 0, -106.9);
+    const mysteryPivotS = new THREE.Group();
+    mysteryPivotS.position.set(117.8, 0, -101.1);
+    const mLeafGeo = new THREE.BoxGeometry(0.26, 6.3, 2.85);
+    const mTrimGeo = new THREE.BoxGeometry(0.32, 5.4, 2.1);
+    disposables.push(mLeafGeo, mTrimGeo);
+
+    [
+      { pivot: mysteryPivotN, dir: 1 },
+      { pivot: mysteryPivotS, dir: -1 },
+    ].forEach(({ pivot, dir }) => {
+      const leaf = new THREE.Mesh(mLeafGeo, woodMat);
+      leaf.position.set(0, 3.15, dir * 1.425);
+      leaf.userData = { isMysteryDoor: true };
+      const trim = new THREE.Mesh(mTrimGeo, brassMat);
+      trim.position.set(-0.04, 3.15, dir * 1.425);
+      trim.userData = { isMysteryDoor: true };
+      pivot.add(leaf, trim);
+      scene.add(pivot);
+      clickableDoors.push(leaf, trim);
+    });
+
+    // Secret Trophy Chamber behind Mystery Door (x = 118..132, z = -111..-97)
+    addHallSegment(125, 0, -104, 14, 10.0, 14, { openWest: true });
+    addChandelier(125, 9.8, -104, 40);
+    const trophyPed = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), trimStoneMat);
+    trophyPed.position.set(126, 0.9, -104);
+    const trophyCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), brassMat);
+    trophyCrest.position.set(126, 2.8, -104);
+    scene.add(trophyPed, trophyCrest);
+    disposables.push(trophyPed.geometry, trophyCrest.geometry);
 
     addChandelier(94, 12.1, -104, 44);
     addChandelier(108, 12.1, -104, 44);
 
-    // Banquet Hall Murals & Plush Gothic Carpet Runner
-    addWallFrame(117.8, 4.8, -104, -Math.PI / 2, ballTex, 9.0, 5.4);
+    // Banquet Hall Murals & Clickable Carpet Mat (hides Secret Trapdoor underneath!)
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
 
-    const rugGeo = new THREE.PlaneGeometry(24, 22);
-    const rugMat = new THREE.MeshStandardMaterial({ color: "#450a14", roughness: 0.92 });
+    const rugGeo = new THREE.BoxGeometry(10, 0.08, 10);
+    const rugMat = new THREE.MeshStandardMaterial({ color: "#580c18", roughness: 0.9 });
     const rug = new THREE.Mesh(rugGeo, rugMat);
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(100, 0.03, -104);
+    rug.position.set(100, 0.05, -104);
+    rug.userData = { isMat: true };
     scene.add(rug);
+    clickableDoors.push(rug);
     disposables.push(rugGeo, rugMat);
+
+    // Glowing Trapdoor under the Carpet Mat (revealed when mat slides aside!)
+    const trapdoorGeo = new THREE.BoxGeometry(4.2, 0.12, 4.2);
+    const trapdoorMat = new THREE.MeshBasicMaterial({ color: "#fbbf24" });
+    const trapdoor = new THREE.Mesh(trapdoorGeo, trapdoorMat);
+    trapdoor.position.set(100, 0.02, -104);
+    trapdoor.userData = { isTrapdoor: true };
+    scene.add(trapdoor);
+    clickableDoors.push(trapdoor);
+    disposables.push(trapdoorGeo, trapdoorMat);
+
+    // =========================================================================
+    // SECRET ROOM UNDER THE MAT (x = 100, y = -6.0..0.0, z = -104) + HIDDEN KEY
+    // =========================================================================
+    addHallSegment(100, -6.0, -104, 14, 6.0, 14);
+    addChandelier(100, -0.2, -104, 34);
+
+    // Crates & Antique Treasure Chest inside Secret Room
+    const crateGeo = new THREE.BoxGeometry(1.6, 1.6, 1.6);
+    disposables.push(crateGeo);
+    [
+      [95.5, -5.2, -108],
+      [97.4, -5.2, -108.2],
+      [104.5, -5.2, -100],
+    ].forEach(([cx, cy, cz]) => {
+      const crate = new THREE.Mesh(crateGeo, woodMat);
+      crate.position.set(cx, cy, cz);
+      scene.add(crate);
+    });
+
+    const chestBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.4), woodMat);
+    chestBase.position.set(104.2, -5.4, -107.5);
+    const chestLid = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.35, 1.5), brassMat);
+    chestLid.position.set(104.2, -4.65, -107.5);
+    chestBase.userData = { isKey: true };
+    chestLid.userData = { isKey: true };
+    scene.add(chestBase, chestLid);
+    clickableDoors.push(chestBase, chestLid);
+    disposables.push(chestBase.geometry, chestLid.geometry);
+
+    // 3D Golden Mystery Key resting atop/beside the Antique Chest!
+    const keyGroup = new THREE.Group();
+    const keyBow = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.07, 8, 16), brassMat);
+    keyBow.position.set(-0.45, 0, 0);
+    keyBow.userData = { isKey: true };
+    const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), brassMat);
+    keyShaft.rotation.z = Math.PI / 2;
+    keyShaft.position.set(0.15, 0, 0);
+    keyShaft.userData = { isKey: true };
+    const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.08), brassMat);
+    keyTooth.position.set(0.45, -0.14, 0);
+    keyTooth.userData = { isKey: true };
+    keyGroup.add(keyBow, keyShaft, keyTooth);
+    keyGroup.position.set(104.2, -4.25, -107.5);
+    scene.add(keyGroup);
+    clickableDoors.push(keyBow, keyShaft, keyTooth);
+    disposables.push(keyBow.geometry, keyShaft.geometry, keyTooth.geometry);
 
     // Realistic Dining Table with Draped Velvet Tablecloth & 4-Legged Velvet Chairs
     const addDiningSet = (tx: number, tz: number) => {
@@ -1622,6 +1779,14 @@ export function NevermoreScene({
         const data = hits[0].object.userData;
         if (data.isSwitch) {
           onToggleLightsRef.current();
+        } else if (data.isMat) {
+          onToggleMatRef.current();
+        } else if (data.isTrapdoor) {
+          onEnterSecretRoomRef.current(true);
+        } else if (data.isKey) {
+          onPickupKeyRef.current();
+        } else if (data.isMysteryDoor) {
+          onOpenMysteryDoorRef.current();
         } else if (data.clubId) {
           onSelectRoomRef.current(data.clubId);
         }
@@ -1663,8 +1828,32 @@ export function NevermoreScene({
       switchLever.rotation.z += (targetLeverRot - switchLever.rotation.z) * 0.12;
       switchLedMat.color.set(isLit ? "#22c55e" : "#ef4444");
 
+      // Animate Carpet Mat, Key, Mystery Door & Trophy Crest
+      const targetRugZ = matOpenRef.current ? -97.5 : -104;
+      rug.position.z += (targetRugZ - rug.position.z) * 0.1;
+      keyGroup.visible = !hasKeyRef.current;
+      keyGroup.rotation.y = elapsed * 1.4;
+      trophyCrest.rotation.y = elapsed * 0.9;
+
+      const mTargetRot = mysteryOpenRef.current ? 1.42 : 0;
+      mysteryPivotN.rotation.y += (-mTargetRot - mysteryPivotN.rotation.y) * 0.08;
+      mysteryPivotS.rotation.y += (mTargetRot - mysteryPivotS.rotation.y) * 0.08;
+
       const roomId = activeRoomRef.current;
-      if (roomId && roomCenters[roomId]) {
+      if (inSecretRoomRef.current) {
+        // 360° Exploration inside the Secret Room Under the Mat!
+        const angle = clamped * Math.PI * 2;
+        camera.position.set(100 + Math.sin(angle) * 2.2, -3.2, -104 + Math.cos(angle) * 2.2);
+        camera.lookAt(
+          100 - Math.sin(angle) * 5.0,
+          -4.2 - mouse.y * 0.3,
+          -104 - Math.cos(angle) * 5.0
+        );
+        camLight.position.set(100, -1.5, -104);
+        hemi.intensity = 1.25;
+        ambient.intensity = 0.85;
+        camLight.intensity = 45;
+      } else if (roomId && roomCenters[roomId]) {
         const c = roomCenters[roomId];
         const angle = clamped * Math.PI * 2;
         camera.position.set(c.x + Math.sin(angle) * 2.8, c.y + 0.5, c.z + Math.cos(angle) * 2.8);

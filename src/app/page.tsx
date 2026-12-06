@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, DoorOpen, Lightbulb, X } from "lucide-react";
+import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Sparkles, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
@@ -20,6 +20,11 @@ export default function HomePage() {
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [lightsOn, setLightsOn] = useState(false);
   const [nearDoor, setNearDoor] = useState<string | null>(null);
+  const [matOpen, setMatOpen] = useState(false);
+  const [inSecretRoom, setInSecretRoom] = useState(false);
+  const [hasKey, setHasKey] = useState(false);
+  const [mysteryOpen, setMysteryOpen] = useState(false);
+  const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -70,6 +75,17 @@ export default function HomePage() {
   const needsSwitch = !activeRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
   const inCorridor = !activeRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
 
+  const handleOpenMysteryDoor = () => {
+    if (hasKey) {
+      setMysteryOpen(true);
+      setMysteryMsg("Mystery Door unlocked! Explore the Secret Trophy Chamber.");
+    } else {
+      setMysteryMsg("Locked! Check under the crimson carpet mat in the Banquet Hall to find the Golden Key.");
+    }
+  };
+
+  const inBanquetHall = !activeRoom && !inSecretRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
+
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
       <Preloader />
@@ -83,6 +99,17 @@ export default function HomePage() {
         lightsOn={lightsOn}
         onToggleLights={() => setLightsOn((prev) => !prev)}
         onNearDoor={setNearDoor}
+        matOpen={matOpen}
+        onToggleMat={() => setMatOpen((prev) => !prev)}
+        inSecretRoom={inSecretRoom}
+        onEnterSecretRoom={setInSecretRoom}
+        hasKey={hasKey}
+        onPickupKey={() => {
+          setHasKey(true);
+          setMysteryMsg("Golden Key collected! Return to the Banquet Hall and open the Mystery Door.");
+        }}
+        mysteryOpen={mysteryOpen}
+        onOpenMysteryDoor={handleOpenMysteryDoor}
       />
       <HeroGothicCanvas scrollProgress={scrollProgress} />
 
@@ -262,6 +289,92 @@ export default function HomePage() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Banquet Hall Mystery Door & Secret Room Under Mat Controls */}
+      {inBanquetHall && (
+        <div className="fixed bottom-20 left-6 sm:left-12 z-30 max-w-sm p-4 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/40 shadow-2xl space-y-3">
+          <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] text-amber-400 uppercase flex items-center gap-2">
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>MYSTERY DOOR PUZZLE</span>
+          </div>
+          <p className="text-xs text-white/75 leading-relaxed">
+            {mysteryMsg ??
+              "The giant Mystery Door is locked. Lift the crimson carpet mat to search the secret room underneath."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {!matOpen && (
+              <button
+                type="button"
+                onClick={() => setMatOpen(true)}
+                className="px-4 py-2 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-[11px] uppercase tracking-[0.14em] hover:bg-amber-500/30 transition"
+              >
+                Lift Carpet Mat
+              </button>
+            )}
+            {matOpen && !hasKey && (
+              <button
+                type="button"
+                onClick={() => setInSecretRoom(true)}
+                className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.14em] hover:brightness-110 transition"
+              >
+                Enter Secret Room
+              </button>
+            )}
+            {hasKey && !mysteryOpen && (
+              <button
+                type="button"
+                onClick={handleOpenMysteryDoor}
+                className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.14em] hover:brightness-110 transition inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Open Mystery Door</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Inside Secret Room Under the Mat HUD */}
+      {inSecretRoom && (
+        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/45 shadow-2xl">
+          <div>
+            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-amber-400 uppercase">
+              SECRET VAULT UNDER THE MAT • SCROLL TO LOOK AROUND
+            </div>
+            <h2 className="font-[family-name:var(--font-cinzel)] text-2xl font-bold text-[#f4efe6] mt-1">
+              {hasKey ? "Golden Key Collected!" : "Find the Hidden Golden Key"}
+            </h2>
+            <p className="text-xs text-white/65 mt-0.5">
+              {hasKey
+                ? "Return upstairs to the Banquet Hall and unlock the Mystery Door."
+                : "Search the crates and antique treasure chest—click the Golden Key to pick it up."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {!hasKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHasKey(true);
+                  setMysteryMsg("Golden Key collected! Return to the Banquet Hall and open the Mystery Door.");
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>Pick Up Golden Key</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setInSecretRoom(false)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs uppercase tracking-[0.16em] hover:bg-white/20 transition"
+            >
+              <X className="w-4 h-4" />
+              <span>Return to Hall</span>
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Inside 360° Club Room HUD */}
