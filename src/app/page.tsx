@@ -8,6 +8,7 @@ import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
 import { NevermoreScene } from "@/components/NevermoreScene";
 import { PatternLockModal } from "@/components/PatternLockModal";
+import { VaultCodeModal } from "@/components/VaultCodeModal";
 import { FaqSection } from "@/components/FaqSection";
 import { CHAPTERS, CLUB_ROOMS } from "@/data/fest";
 
@@ -22,6 +23,7 @@ export default function HomePage() {
   const [lightsOn, setLightsOn] = useState(false);
   const [nearDoor, setNearDoor] = useState<string | null>(null);
   const [matOpen, setMatOpen] = useState(false);
+  const [showVaultCodeModal, setShowVaultCodeModal] = useState(false);
   const [inSecretRoom, setInSecretRoom] = useState(false);
   const [lockerUnlocked, setLockerUnlocked] = useState(false);
   const [showPatternModal, setShowPatternModal] = useState(false);
@@ -79,8 +81,10 @@ export default function HomePage() {
   const handleOpenMysteryDoor = () => {
     if (hasKey) {
       setMysteryOpen(true);
-      setInMysteryRoom(true);
-      setMysteryMsg("Mystery Door unlocked! Welcome to the Mystery Room.");
+      setMysteryMsg("Mystery Door unlocked! Watch the ravens fly out...");
+      setTimeout(() => {
+        setInMysteryRoom(true);
+      }, 1350);
     } else {
       setMysteryMsg("Mystery Door is locked! Find the Golden Key hidden in the mansion.");
     }
@@ -105,7 +109,9 @@ export default function HomePage() {
         onToggleLights={() => setLightsOn((prev) => !prev)}
         onNearDoor={setNearDoor}
         matOpen={matOpen}
-        onToggleMat={() => setMatOpen((prev) => !prev)}
+        onClickVaultSwitch={() => {
+          if (!matOpen) setShowVaultCodeModal(true);
+        }}
         inSecretRoom={inSecretRoom}
         onEnterSecretRoom={setInSecretRoom}
         lockerUnlocked={lockerUnlocked}
@@ -129,6 +135,17 @@ export default function HomePage() {
             setShowPatternModal(false);
           }}
           onClose={() => setShowPatternModal(false)}
+        />
+      )}
+
+      {showVaultCodeModal && (
+        <VaultCodeModal
+          onSuccess={() => {
+            setMatOpen(true);
+            setShowVaultCodeModal(false);
+            setMysteryMsg("Secret Vault opened! Descend the stairs under the carpet.");
+          }}
+          onClose={() => setShowVaultCodeModal(false)}
         />
       )}
       <HeroGothicCanvas scrollProgress={scrollProgress} />
@@ -311,16 +328,26 @@ export default function HomePage() {
         </>
       )}
 
-      {/* No instruction to open carpet! Only show Enter Stairs once user discovers & clicks the folded carpet */}
-      {inBanquetHall && matOpen && !hasKey && (
-        <div className="fixed bottom-20 left-6 sm:left-12 z-30">
-          <button
-            type="button"
-            onClick={() => setInSecretRoom(true)}
-            className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition shadow-2xl"
-          >
-            Descend Secret Stairs
-          </button>
+      {/* Banquet Hall Secret Vault Lever / Stairs Controls */}
+      {inBanquetHall && !hasKey && (
+        <div className="fixed bottom-20 left-6 sm:left-12 z-30 flex flex-wrap gap-2">
+          {!matOpen ? (
+            <button
+              type="button"
+              onClick={() => setShowVaultCodeModal(true)}
+              className="px-5 py-2.5 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition shadow-2xl"
+            >
+              Enter Secret Lever Code
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setInSecretRoom(true)}
+              className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#050508] font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition shadow-2xl"
+            >
+              Descend Secret Stairs
+            </button>
+          )}
         </div>
       )}
 
