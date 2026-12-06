@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { CLUB_ROOMS } from "@/data/fest";
 
 interface NevermoreSceneProps {
@@ -899,6 +900,60 @@ export function NevermoreScene({
     renderer.toneMappingExposure = 1.35;
     container.appendChild(renderer.domElement);
 
+    const cssScene = new THREE.Scene();
+    const cssRenderer = new CSS3DRenderer();
+    cssRenderer.setSize(window.innerWidth, window.innerHeight);
+    cssRenderer.domElement.style.position = "absolute";
+    cssRenderer.domElement.style.top = "0";
+    cssRenderer.domElement.style.left = "0";
+    cssRenderer.domElement.style.pointerEvents = "none";
+    cssRenderer.domElement.style.zIndex = "2";
+    container.appendChild(cssRenderer.domElement);
+
+    const cssVideoEntries: Array<{
+      obj: CSS3DObject;
+      el: HTMLDivElement;
+      isVisible: (clamped: number) => boolean;
+    }> = [];
+
+    const addCssYouTubeScreen = (
+      videoId: string,
+      px: number,
+      py: number,
+      pz: number,
+      rotY: number,
+      worldW: number,
+      worldH: number,
+      pixelW: number,
+      pixelH: number,
+      isVisible: (clamped: number) => boolean
+    ) => {
+      const div = document.createElement("div");
+      div.style.width = `${pixelW}px`;
+      div.style.height = `${pixelH}px`;
+      div.style.background = "#050508";
+      div.style.overflow = "hidden";
+      div.style.display = "none";
+      div.style.pointerEvents = "auto";
+
+      const iframe = document.createElement("iframe");
+      iframe.style.width = "100%";
+      iframe.style.height = "100%";
+      iframe.style.border = "0";
+      iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${videoId}&rel=0`;
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      iframe.allowFullscreen = true;
+      div.appendChild(iframe);
+
+      const obj = new CSS3DObject(div);
+      obj.position.set(px, py, pz);
+      obj.rotation.y = rotY;
+      obj.scale.set(worldW / pixelW, worldH / pixelH, 1);
+      obj.visible = false;
+      cssScene.add(obj);
+      cssVideoEntries.push({ obj, el: div, isVisible });
+    };
+
     const disposables: Array<{ dispose: () => void }> = [];
     const textureLoader = new THREE.TextureLoader();
 
@@ -1720,7 +1775,14 @@ export function NevermoreScene({
     const shortFrameGeo = new THREE.BoxGeometry(2.7, 4.65, 0.16);
     const shortScreenGeo = new THREE.PlaneGeometry(2.45, 4.35);
     disposables.push(shortTex, shortMat, shortFrameGeo, shortScreenGeo);
-    const addPortraitShortWall = (sx: number, sy: number, sz: number, srotY: number) => {
+    const addPortraitShortWall = (
+      sx: number,
+      sy: number,
+      sz: number,
+      srotY: number,
+      minScroll: number,
+      maxScroll: number
+    ) => {
       const sg = new THREE.Group();
       const sFrame = new THREE.Mesh(shortFrameGeo, woodMat);
       sFrame.userData = { isPortraitShort: true };
@@ -1732,10 +1794,28 @@ export function NevermoreScene({
       sg.rotation.y = srotY;
       scene.add(sg);
       clickableDoors.push(sFrame, sScreen);
+
+      addCssYouTubeScreen(
+        "A6K7S6nRCQA",
+        sx + Math.sin(srotY) * 0.11,
+        sy,
+        sz + Math.cos(srotY) * 0.11,
+        srotY,
+        2.45,
+        4.35,
+        360,
+        640,
+        (c) =>
+          !activeRoomRef.current &&
+          !inSecretRoomRef.current &&
+          !inMysteryRoomRef.current &&
+          c >= minScroll &&
+          c <= maxScroll
+      );
     };
-    addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2);
+    addPortraitShortWall(5.82, 4.0, -5, -Math.PI / 2, 0.14, 0.34);
     // Shifted from Banquet Hall to East Wing Corridor North Wall
-    addPortraitShortWall(26, 4.0, -23.82, 0);
+    addPortraitShortWall(26, 4.0, -23.82, 0, 0.30, 0.56);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
@@ -1839,7 +1919,13 @@ export function NevermoreScene({
       scene.add(g);
     };
 
-    const addTelevision = (x: number, z: number, rotY: number, customScreenTex?: THREE.Texture) => {
+    const addTelevision = (
+      x: number,
+      z: number,
+      rotY: number,
+      customScreenTex?: THREE.Texture,
+      roomVideoClubId?: string
+    ) => {
       const g = new THREE.Group();
       const stand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.0), woodMat);
       stand.position.set(0, 0.55, 0);
@@ -1875,6 +1961,21 @@ export function NevermoreScene({
       g.position.set(x, 0, z);
       g.rotation.y = rotY;
       scene.add(g);
+
+      if (roomVideoClubId) {
+        addCssYouTubeScreen(
+          "yMAwND65Pyg",
+          x + Math.sin(rotY) * 0.41,
+          1.85,
+          z + Math.cos(rotY) * 0.41,
+          rotY,
+          1.75,
+          1.15,
+          560,
+          368,
+          () => activeRoomRef.current === roomVideoClubId
+        );
+      }
     };
 
     // Corridor Side Tables with Table Lamps & Telephones!
@@ -1929,7 +2030,7 @@ export function NevermoreScene({
 
       // Put 3x3 Lock Pattern Clue in AI & Coding Guild, and 4-digit Secret Code ON THE TV SCREEN in Nightshade Robotics!
       if (idx === 0) {
-        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex);
+        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex, club.id);
         const clueTex = createPatternClueTexture();
         disposables.push(clueTex);
         addWallFrame(center.x + 5.6, 4.2, center.z - 11.8, 0, clueTex, 2.7, 3.4);
@@ -1938,7 +2039,7 @@ export function NevermoreScene({
         disposables.push(codeTex);
         addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, codeTex);
       } else {
-        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex);
+        addTelevision(center.x + 7.5, center.z + 7.2, -Math.PI * 0.75, tvPromoTex, club.id);
       }
     });
 
@@ -2561,6 +2662,7 @@ export function NevermoreScene({
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      cssRenderer.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener("resize", onResize);
 
@@ -2767,7 +2869,14 @@ export function NevermoreScene({
         f.scale.setScalar(0.88 + Math.sin(elapsed * 10 + idx) * 0.16);
       });
 
+      cssVideoEntries.forEach((entry) => {
+        const show = entry.isVisible(clamped);
+        entry.obj.visible = show;
+        entry.el.style.display = show ? "block" : "none";
+      });
+
       renderer.render(scene, camera);
+      cssRenderer.render(cssScene, camera);
       animId = requestAnimationFrame(animate);
     };
 
@@ -2782,6 +2891,9 @@ export function NevermoreScene({
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
+      }
+      if (cssRenderer.domElement.parentNode === container) {
+        container.removeChild(cssRenderer.domElement);
       }
     };
   }, []);
