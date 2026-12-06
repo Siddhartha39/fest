@@ -94,12 +94,23 @@ export const CHAPTERS: ChapterInfo[] = [
     id: "upper-floor",
     number: "CHAPTER IV",
     name: "THE UPPER GALLERY",
-    subtitle: "THE RAVE'N & FINALE",
+    subtitle: "STAIRS TO THE BANQUET HALL",
     description:
-      "Explore the upper floor chambers, fest heritage, and The Rave'n Midnight Pro-Night. Claim your crest before the clock strikes twelve.",
+      "Cross the upper gallery, turn east, and descend the grand stairs into the candlelit Banquet & Parlour Hall.",
     accent: "#e11d48",
     image: "/images/nevermore/raven-ball-hall.jpg",
-    range: [0.78, 1.0],
+    range: [0.74, 0.88],
+  },
+  {
+    id: "banquet-hall",
+    number: "CHAPTER V",
+    name: "THE BANQUET HALL",
+    subtitle: "PARLOUR & GRAND FINALE",
+    description:
+      "Surround the grand dining hall lit by chandeliers and table lamps—featuring vintage parlour artifacts and your final invitation to Ignitia'27.",
+    accent: "#d4af37",
+    image: "/images/nevermore/raven-ball-hall.jpg",
+    range: [0.88, 1.0],
   },
 ];
 

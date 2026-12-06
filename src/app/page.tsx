@@ -67,7 +67,7 @@ export default function HomePage() {
   const currentClub = CLUB_ROOMS.find((c) => c.id === activeRoom) ?? null;
   const nearClub = CLUB_ROOMS.find((c) => c.id === nearDoor) ?? null;
   const heroOpacity = activeRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
-  const needsSwitch = !activeRoom && !lightsOn && scrollProgress >= 0.25 && scrollProgress < 0.92;
+  const needsSwitch = !activeRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
   const inCorridor = !activeRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
 
   return (

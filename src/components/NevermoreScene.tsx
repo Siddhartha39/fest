@@ -276,6 +276,25 @@ function createSwitchboardTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createHandlePointerTexture(accent: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#0e0a12";
+  ctx.fillRect(0, 0, 384, 96);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 376, 88);
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "bold 24px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("CLICK HANDLE ->", 192, 56);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createDoorSignTexture(title: string, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -1078,74 +1097,125 @@ export function NevermoreScene({
     ) => {
       const club = CLUB_ROOMS[clubIndex];
       const doorGroup = new THREE.Group();
-      const doorGeo = new THREE.BoxGeometry(2.6, 4.4, 0.22);
-      const knobGeo = new THREE.SphereGeometry(0.1, 8, 8);
-      const knobMat = new THREE.MeshBasicMaterial({ color: "#fbbf24" });
-      disposables.push(doorGeo, knobGeo, knobMat);
+      const doorGeo = new THREE.BoxGeometry(2.8, 4.8, 0.22);
+      const frameJambGeo = new THREE.BoxGeometry(0.28, 5.1, 0.34);
+      const frameTopGeo = new THREE.BoxGeometry(3.4, 0.35, 0.38);
+      const panelGeo = new THREE.BoxGeometry(1.9, 1.5, 0.08);
+      const backplateGeo = new THREE.BoxGeometry(0.22, 0.65, 0.06);
+      const leverGeo = new THREE.BoxGeometry(0.36, 0.07, 0.08);
+      disposables.push(doorGeo, frameJambGeo, frameTopGeo, panelGeo, backplateGeo, leverGeo);
 
       const doorMesh = new THREE.Mesh(doorGeo, woodMat);
       doorMesh.userData = { clubId: club.id };
       clickableDoors.push(doorMesh);
 
-      const knob = new THREE.Mesh(knobGeo, knobMat);
-      knob.position.set(0.95, 0, 0.16);
-      knob.userData = { clubId: club.id };
+      // Ornate Doorway Jambs & Lintel
+      const jambL = new THREE.Mesh(frameJambGeo, trimStoneMat);
+      jambL.position.set(-1.52, 0.1, 0);
+      const jambR = new THREE.Mesh(frameJambGeo, trimStoneMat);
+      jambR.position.set(1.52, 0.1, 0);
+      const lintel = new THREE.Mesh(frameTopGeo, trimStoneMat);
+      lintel.position.set(0, 2.55, 0);
+
+      // Recessed Carved Door Panels (Upper & Lower)
+      const panelMat = new THREE.MeshStandardMaterial({
+        color: "#1b100c",
+        roughness: 0.5,
+      });
+      disposables.push(panelMat);
+      const upperPanel = new THREE.Mesh(panelGeo, panelMat);
+      upperPanel.position.set(0, 1.05, 0.12);
+      upperPanel.userData = { clubId: club.id };
+      const lowerPanel = new THREE.Mesh(panelGeo, panelMat);
+      lowerPanel.position.set(0, -1.0, 0.12);
+      lowerPanel.userData = { clubId: club.id };
+
+      // Brass Escutcheon Backplate & Lever Handle
+      const backplate = new THREE.Mesh(backplateGeo, brassMat);
+      backplate.position.set(1.02, -0.1, 0.13);
+      backplate.userData = { clubId: club.id };
+      const handleLever = new THREE.Mesh(leverGeo, brassMat);
+      handleLever.position.set(0.88, -0.05, 0.19);
+      handleLever.userData = { clubId: club.id };
+      clickableDoors.push(backplate, handleLever);
+
+      // Glowing Pointer Sign pointing directly at the door handle
+      const ptrTex = createHandlePointerTexture(club.accent);
+      const ptrGeo = new THREE.PlaneGeometry(1.55, 0.38);
+      const ptrMat = new THREE.MeshBasicMaterial({ map: ptrTex });
+      disposables.push(ptrTex, ptrGeo, ptrMat);
+      const ptrSign = new THREE.Mesh(ptrGeo, ptrMat);
+      ptrSign.position.set(-0.05, -0.05, 0.16);
+      ptrSign.userData = { clubId: club.id };
+      clickableDoors.push(ptrSign);
 
       const signTex = createDoorSignTexture(club.name, club.accent);
-      const signGeo = new THREE.PlaneGeometry(3.2, 0.8);
+      const signGeo = new THREE.PlaneGeometry(3.4, 0.85);
       const signMat = new THREE.MeshBasicMaterial({ map: signTex });
       disposables.push(signTex, signGeo, signMat);
       const sign = new THREE.Mesh(signGeo, signMat);
-      sign.position.set(0, 2.85, 0.14);
+      sign.position.set(0, 3.25, 0.16);
       sign.userData = { clubId: club.id };
       clickableDoors.push(sign);
 
-      doorGroup.add(doorMesh, knob, sign);
-      doorGroup.position.set(x, 2.2, z);
+      doorGroup.add(
+        doorMesh,
+        jambL,
+        jambR,
+        lintel,
+        upperPanel,
+        lowerPanel,
+        backplate,
+        handleLever,
+        ptrSign,
+        sign
+      );
+      doorGroup.position.set(x, 2.4, z);
       doorGroup.rotation.y = rotY;
       scene.add(doorGroup);
     };
 
+    const HALL_H = 10.2;
+
     // Foyer (x = -6..+6, z = +2..-24)
-    addHallSegment(0, 0, -11, 12, 7.5, 26, { openSouth: true, openEast: true });
-    // Close Foyer East wall from z = +2 to z = -12 (leaving z = -12..-24 open to East Wing)
-    const foyerEastWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 7.5), wallMat);
+    addHallSegment(0, 0, -11, 12, HALL_H, 26, { openSouth: true, openEast: true });
+    // Close Foyer East wall from z = +2 to z = -12
+    const foyerEastWall = new THREE.Mesh(new THREE.PlaneGeometry(14, HALL_H), wallMat);
     foyerEastWall.rotation.y = -Math.PI / 2;
-    foyerEastWall.position.set(6, 3.75, -5);
+    foyerEastWall.position.set(6, HALL_H / 2, -5);
     scene.add(foyerEastWall);
     disposables.push(foyerEastWall.geometry);
 
-    addChandelier(0, 7.5, -10, 38);
+    addChandelier(0, HALL_H, -10, 38);
     const p0Tex = createPosterTexture(HOUSE_POSTERS[0]);
     disposables.push(p0Tex);
-    addWallFrame(-5.85, 3.1, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
-    addWallFrame(0, 3.3, -23.8, 0, dormTex, 4.4, 2.8);
+    addWallFrame(-5.85, 3.4, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
+    addWallFrame(0, 3.8, -23.8, 0, dormTex, 4.8, 3.1);
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
-    addHallSegment(27, 0, -18, 42, 7.5, 12, { openWest: true, openNorth: true });
-    // Close East Wing North wall from x = 6 to x = 36 (leaving x = 36..48 open to North Wing)
-    const eastNorthWall = new THREE.Mesh(new THREE.PlaneGeometry(30, 7.5), wallMat);
-    eastNorthWall.position.set(21, 3.75, -24);
+    addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
+    const eastNorthWall = new THREE.Mesh(new THREE.PlaneGeometry(30, HALL_H), wallMat);
+    eastNorthWall.position.set(21, HALL_H / 2, -24);
     scene.add(eastNorthWall);
     disposables.push(eastNorthWall.geometry);
 
-    addChandelier(16, 7.5, -18, 36);
-    addChandelier(32, 7.5, -18, 36);
+    addChandelier(16, HALL_H, -18, 36);
+    addChandelier(32, HALL_H, -18, 36);
 
     // North Wing
-    addHallSegment(42, 0, -39, 12, 7.5, 30, { openSouth: true, openNorth: true });
-    addChandelier(42, 7.5, -38, 36);
+    addHallSegment(42, 0, -39, 12, HALL_H, 30, { openSouth: true, openNorth: true });
+    addChandelier(42, HALL_H, -38, 36);
 
-    // 3 Clickable Club Doors
+    // 3 Clickable Ornate Club Doors
     addClickableClubDoor(0, 16, -23.85, 0);
     addClickableClubDoor(1, 30, -12.15, Math.PI);
     addClickableClubDoor(2, 47.85, -38, -Math.PI / 2);
 
-    // Enclosed 360° Club Rooms
+    // Enclosed 360° Club Rooms (Tall 10.2 height)
     CLUB_ROOMS.forEach((club) => {
       const center = roomCenters[club.id];
-      addHallSegment(center.x, 0, center.z, 13, 7.5, 13);
-      addChandelier(center.x, 7.5, center.z, 42);
+      addHallSegment(center.x, 0, center.z, 13, HALL_H, 13);
+      addChandelier(center.x, HALL_H, center.z, 42);
 
       const wallTransforms = [
         { dx: 0, dz: -6.3, rotY: 0 },
@@ -1163,13 +1233,13 @@ export function NevermoreScene({
         });
         disposables.push(tex);
         const wt = wallTransforms[idx % 4];
-        addWallFrame(center.x + wt.dx, 3.1, center.z + wt.dz, wt.rotY, tex, 2.8, 3.7);
+        addWallFrame(center.x + wt.dx, 3.4, center.z + wt.dz, wt.rotY, tex, 2.8, 3.7);
       });
     });
 
-    // Grand Staircase
-    addHallSegment(42, 0, -64, 12, 14.5, 20, { openSouth: true, openNorth: true });
-    addChandelier(42, 14.3, -64, 42);
+    // Grand Staircase Upward (y = 0 -> 6.5, tall ceiling 17.5)
+    addHallSegment(42, 0, -64, 12, 17.5, 20, { openSouth: true, openNorth: true });
+    addChandelier(42, 17.3, -64, 42);
     const stepGeo = new THREE.BoxGeometry(10.8, 0.32, 0.95);
     disposables.push(stepGeo);
     for (let s = 0; s < 22; s++) {
@@ -1178,18 +1248,140 @@ export function NevermoreScene({
       scene.add(step);
     }
 
-    // Upper Floor Gallery & Rave'n Hall
-    addHallSegment(42, 6.5, -89, 14, 8.0, 30, { openSouth: true });
-    addChandelier(42, 14.4, -84, 42);
-    addChandelier(42, 14.4, -96, 42);
+    // Upper Floor Gallery (x = 35..49, z = -74..-110, yBase = 6.5, height = 11.0 -> top 17.5)
+    addHallSegment(42, 6.5, -92, 14, 11.0, 36, { openSouth: true, openEast: true });
+    // Close Upper Gallery East wall from z = -74 to z = -98 (leaving z = -98..-110 open to Banquet Turn)
+    const upperEastWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 11.0), wallMat);
+    upperEastWall.rotation.y = -Math.PI / 2;
+    upperEastWall.position.set(49, 12.0, -86);
+    scene.add(upperEastWall);
+    disposables.push(upperEastWall.geometry);
+
+    addChandelier(42, 17.3, -84, 42);
+    addChandelier(42, 17.3, -100, 42);
 
     const p1Tex = createPosterTexture(HOUSE_POSTERS[1]);
     const p2Tex = createPosterTexture(HOUSE_POSTERS[2]);
     disposables.push(p1Tex, p2Tex);
-    addWallFrame(35.2, 9.7, -84, Math.PI / 2, p1Tex, 2.6, 3.4);
-    addWallFrame(48.8, 9.7, -92, -Math.PI / 2, p2Tex, 2.6, 3.4);
-    addWallFrame(42, 10.2, -103.8, 0, ballTex, 8.2, 5.0);
-    addWallFrame(48.8, 9.7, -82, -Math.PI / 2, libTex, 4.0, 2.6);
+    addWallFrame(35.2, 10.2, -84, Math.PI / 2, p1Tex, 2.6, 3.4);
+    addWallFrame(48.8, 10.2, -86, -Math.PI / 2, p2Tex, 2.6, 3.4);
+    addWallFrame(42, 10.8, -109.8, 0, ballTex, 8.2, 5.0);
+
+    // =========================================================================
+    // 5. UPPER EAST TURN + DOWNWARD STAIRS -> GRAND BANQUET & PARLOUR HALL
+    // =========================================================================
+    // Upper East Connector (x = 49..64, z = -98..-110, yBase = 6.5, height = 11.0)
+    addHallSegment(56.5, 6.5, -104, 15, 11.0, 12, { openWest: true, openEast: true });
+
+    // Downward Staircase Hall (x = 64..82, z = -98..-110, yBase = 0..17.5)
+    addHallSegment(73, 0, -104, 18, 17.5, 12, { openWest: true, openEast: true });
+    addChandelier(73, 17.3, -104, 40);
+    const downStepGeo = new THREE.BoxGeometry(1.05, 0.36, 10.8);
+    disposables.push(downStepGeo);
+    for (let s = 0; s < 18; s++) {
+      const step = new THREE.Mesh(downStepGeo, floorMat);
+      step.position.set(64.5 + s * 1.0, 6.32 - s * 0.355, -104);
+      scene.add(step);
+    }
+
+    // GRAND BANQUET & PARLOUR HALL (x = 82..118, z = -122..-86, 36x36, height = 12.2!)
+    addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true });
+    // Close Banquet West wall except z = -98..-110 doorway
+    const banqWestN = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
+    banqWestN.rotation.y = Math.PI / 2;
+    banqWestN.position.set(82, 6.1, -116);
+    const banqWestS = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
+    banqWestS.rotation.y = Math.PI / 2;
+    banqWestS.position.set(82, 6.1, -92);
+    scene.add(banqWestN, banqWestS);
+    disposables.push(banqWestN.geometry, banqWestS.geometry);
+
+    addChandelier(94, 12.1, -104, 44);
+    addChandelier(108, 12.1, -104, 44);
+
+    // Banquet Hall Murals & Heritage Posters
+    addWallFrame(117.8, 4.8, -104, -Math.PI / 2, ballTex, 9.0, 5.4);
+    addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
+    addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
+
+    // Furniture Helpers: Dining Table, Chairs, Table Lamp, Vintage Rotary Telephone
+    const lampShadeMat = new THREE.MeshBasicMaterial({ color: "#fde68a" });
+    const phoneBodyMat = new THREE.MeshStandardMaterial({ color: "#111115", roughness: 0.35, metalness: 0.4 });
+    disposables.push(lampShadeMat, phoneBodyMat);
+
+    const addDiningSet = (tx: number, tz: number) => {
+      // Long Oak Dining Table
+      const top = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.22, 3.2), woodMat);
+      top.position.set(tx, 1.35, tz);
+      scene.add(top);
+      disposables.push(top.geometry);
+
+      [-3.6, 3.6].forEach((lx) => {
+        [-1.2, 1.2].forEach((lz) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.3, 0.22), woodMat);
+          leg.position.set(tx + lx, 0.65, tz + lz);
+          scene.add(leg);
+          disposables.push(leg.geometry);
+        });
+      });
+
+      // 6 High-Back Dining Chairs per table
+      [-2.8, 0, 2.8].forEach((cx) => {
+        [-2.0, 2.0].forEach((cz) => {
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.85), woodMat);
+          seat.position.set(tx + cx, 0.85, tz + cz);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.35, 0.14), woodMat);
+          back.position.set(tx + cx, 1.55, tz + cz + (cz > 0 ? 0.36 : -0.36));
+          scene.add(seat, back);
+          disposables.push(seat.geometry, back.geometry);
+        });
+      });
+
+      // 2 Glowing Table Lamps on the Dining Table
+      [-2.4, 2.4].forEach((lx) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.14, 12), brassMat);
+        base.position.set(tx + lx, 1.52, tz);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.55, 8), brassMat);
+        stem.position.set(tx + lx, 1.82, tz);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.48, 12), lampShadeMat);
+        shade.position.set(tx + lx, 2.22, tz);
+        scene.add(base, stem, shade);
+        disposables.push(base.geometry, stem.geometry, shade.geometry);
+      });
+    };
+
+    addDiningSet(99, -97);
+    addDiningSet(99, -111);
+
+    // Side Console Table with Vintage Rotary Telephone & Lamp (x = 113, z = -104)
+    const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 4.4), woodMat);
+    consoleTop.position.set(113, 1.4, -104);
+    const consoleBase = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 3.8), woodMat);
+    consoleBase.position.set(113, 0.65, -104);
+    scene.add(consoleTop, consoleBase);
+    disposables.push(consoleTop.geometry, consoleBase.geometry);
+
+    // Vintage Rotary Telephone on Console Table
+    const phoneBase = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 0.65), phoneBodyMat);
+    phoneBase.position.set(112.8, 1.64, -103.5);
+    const phoneDial = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 16), brassMat);
+    phoneDial.rotation.z = Math.PI / 3;
+    phoneDial.position.set(112.52, 1.72, -103.5);
+    const handset = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.72, 10), phoneBodyMat);
+    handset.rotation.x = Math.PI / 2;
+    handset.position.set(112.85, 1.86, -103.5);
+    scene.add(phoneBase, phoneDial, handset);
+    disposables.push(phoneBase.geometry, phoneDial.geometry, handset.geometry);
+
+    // Console Table Lamp
+    const cLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.16, 12), brassMat);
+    cLampBase.position.set(113.1, 1.58, -105.2);
+    const cLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 8), brassMat);
+    cLampStem.position.set(113.1, 1.9, -105.2);
+    const cLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.5, 12), lampShadeMat);
+    cLampShade.position.set(113.1, 2.32, -105.2);
+    scene.add(cLampBase, cLampStem, cLampShade);
+    disposables.push(cLampBase.geometry, cLampStem.geometry, cLampShade.geometry);
 
     // =========================================================================
     // VINTAGE HORROR SWITCHBOARD AT FOYER ENTRANCE (-5.80, 2.55, -5)
@@ -1245,8 +1437,11 @@ export function NevermoreScene({
       new THREE.Vector3(42, 2.5, -22),   // Turning left into North Wing
       new THREE.Vector3(42, 2.5, -48),   // Passing CyberSec Club Door
       new THREE.Vector3(42, 5.8, -64),   // Climbing the Grand Staircase
-      new THREE.Vector3(42, 9.0, -76),   // Upper Floor Landing
-      new THREE.Vector3(42, 9.0, -95),   // Upper Gallery & Rave'n Hall
+      new THREE.Vector3(42, 9.2, -78),   // Upper Floor Landing
+      new THREE.Vector3(42, 9.2, -102),  // Upper Gallery Turning East
+      new THREE.Vector3(60, 9.2, -104),  // Top of Downward Stairs
+      new THREE.Vector3(73, 5.8, -104),  // Descending Downward Stairs
+      new THREE.Vector3(88, 3.2, -104),  // Entering Grand Banquet & Parlour Hall
     ]);
 
     const hemi = new THREE.HemisphereLight("#e2e8f0", "#291d18", 1.35);
@@ -1330,12 +1525,26 @@ export function NevermoreScene({
 
         if (clamped < 0.06) {
           targetLookAt.set(0, 11.5, -3);
+        } else if (clamped >= 0.87) {
+          // Surround and explore the Grand Banquet & Parlour Hall 360°!
+          const orbitT = (clamped - 0.87) / 0.125;
+          const orbitAngle = orbitT * Math.PI * 2;
+          camPos.set(
+            100 + Math.sin(orbitAngle) * 6.5,
+            3.3,
+            -104 + Math.cos(orbitAngle) * 6.5
+          );
+          targetLookAt.set(
+            100 - Math.sin(orbitAngle) * 8.0,
+            2.4,
+            -104 - Math.cos(orbitAngle) * 8.0
+          );
         } else {
           targetLookAt.copy(defaultLook);
         }
 
-        // Smooth darkness & smooth sine-eased rotation toward Switchboard once inside Foyer (0.24..0.35)
-        const insideHouse = clamped >= 0.24;
+        // Smooth darkness & smooth sine-eased rotation toward Switchboard once inside Foyer (0.20..0.31)
+        const insideHouse = clamped >= 0.20;
         let nearClub: string | null = null;
 
         if (insideHouse && !isLit) {
@@ -1344,9 +1553,9 @@ export function NevermoreScene({
           camLight.intensity += (24 - camLight.intensity) * 0.08;
           camLight.position.lerp(new THREE.Vector3(-1.5, 2.7, -6), 0.08);
 
-          if (clamped >= 0.24 && clamped <= 0.35) {
+          if (clamped >= 0.20 && clamped <= 0.31) {
             const blend = Math.sin(
-              Math.min(1, Math.max(0, (clamped - 0.24) / 0.11)) * Math.PI
+              Math.min(1, Math.max(0, (clamped - 0.20) / 0.11)) * Math.PI
             );
             targetLookAt.lerp(switchPos, Math.min(1, blend * 1.25));
           }
@@ -1357,13 +1566,13 @@ export function NevermoreScene({
           camLight.intensity += (targetCamIntensity - camLight.intensity) * 0.12;
 
           // Smooth camera tilt toward each Club Room Door as we pass it
-          if (clamped >= 0.36 && clamped <= 0.43) {
+          if (clamped >= 0.32 && clamped <= 0.39) {
             targetLookAt.set(16, 2.6, -23.85);
             nearClub = "ai-guild";
-          } else if (clamped >= 0.46 && clamped <= 0.53) {
+          } else if (clamped >= 0.41 && clamped <= 0.48) {
             targetLookAt.set(30, 2.6, -12.15);
             nearClub = "robotics-lab";
-          } else if (clamped >= 0.60 && clamped <= 0.67) {
+          } else if (clamped >= 0.54 && clamped <= 0.61) {
             targetLookAt.set(47.85, 2.6, -38);
             nearClub = "cybersec-club";
           }
