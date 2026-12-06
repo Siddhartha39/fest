@@ -1084,9 +1084,9 @@ export function NevermoreScene({
     };
 
     const roomCenters: Record<string, { x: number; y: number; z: number }> = {
-      "ai-guild": { x: 16, y: 2.5, z: -32 },
-      "robotics-lab": { x: 30, y: 2.5, z: -4 },
-      "cybersec-club": { x: 56, y: 2.5, z: -38 },
+      "ai-guild": { x: 16, y: 2.6, z: -34.5 },
+      "robotics-lab": { x: 30, y: 2.6, z: -2 },
+      "cybersec-club": { x: 58, y: 2.6, z: -38 },
     };
 
     const addClickableClubDoor = (
@@ -1211,19 +1211,137 @@ export function NevermoreScene({
     addClickableClubDoor(1, 30, -12.15, Math.PI);
     addClickableClubDoor(2, 47.85, -38, -Math.PI / 2);
 
-    // Enclosed 360° Club Rooms (Tall 10.2 height)
-    CLUB_ROOMS.forEach((club) => {
+    // Reusable Furniture Helpers: Side Table + Lamp + Telephone, Bed + Pillows + Blanket, Television
+    const lampShadeMat = new THREE.MeshBasicMaterial({ color: "#fde68a" });
+    const phoneBodyMat = new THREE.MeshStandardMaterial({ color: "#111115", roughness: 0.35, metalness: 0.4 });
+    const velvetClothMat = new THREE.MeshStandardMaterial({ color: "#58111a", roughness: 0.85 });
+    const mattressMat = new THREE.MeshStandardMaterial({ color: "#f1efe9", roughness: 0.9 });
+    const tvScreenMat = new THREE.MeshBasicMaterial({ color: "#1e293b" });
+    const tvGlowMat = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
+    disposables.push(lampShadeMat, phoneBodyMat, velvetClothMat, mattressMat, tvScreenMat, tvGlowMat);
+
+    const addSideTableWithLamp = (x: number, z: number, includePhone = false, rotY = 0) => {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 1.5), woodMat);
+      top.position.y = 1.25;
+      g.add(top);
+      disposables.push(top.geometry);
+
+      [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 1.22, 8), woodMat);
+        leg.position.set(lx, 0.61, lz);
+        g.add(leg);
+        disposables.push(leg.geometry);
+      });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.12, 12), brassMat);
+      base.position.set(includePhone ? -0.3 : 0, 1.38, 0);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.5, 8), brassMat);
+      stem.position.set(includePhone ? -0.3 : 0, 1.66, 0);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.44, 12), lampShadeMat);
+      shade.position.set(includePhone ? -0.3 : 0, 2.02, 0);
+      g.add(base, stem, shade);
+      disposables.push(base.geometry, stem.geometry, shade.geometry);
+
+      if (includePhone) {
+        const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.52), phoneBodyMat);
+        pBase.position.set(0.32, 1.44, 0.1);
+        const pDial = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 14), brassMat);
+        pDial.rotation.x = Math.PI / 3;
+        pDial.position.set(0.32, 1.52, 0.34);
+        const pHandset = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), phoneBodyMat);
+        pHandset.rotation.z = Math.PI / 2;
+        pHandset.position.set(0.32, 1.62, 0.05);
+        g.add(pBase, pDial, pHandset);
+        disposables.push(pBase.geometry, pDial.geometry, pHandset.geometry);
+      }
+
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+    };
+
+    const addBedWithBedding = (x: number, z: number, rotY: number, blanketHex: string) => {
+      const g = new THREE.Group();
+      const blanketMat = new THREE.MeshStandardMaterial({ color: blanketHex, roughness: 0.85 });
+      disposables.push(blanketMat);
+
+      // Bed frame & headboard/footboard
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 4.4), woodMat);
+      frame.position.set(0, 0.55, 0);
+      const headboard = new THREE.Mesh(new THREE.BoxGeometry(3.3, 2.2, 0.22), woodMat);
+      headboard.position.set(0, 1.1, -2.15);
+      const footboard = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.1, 0.22), woodMat);
+      footboard.position.set(0, 0.55, 2.15);
+      // Mattress
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.38, 4.1), mattressMat);
+      mattress.position.set(0, 0.94, 0);
+      // Draped Blanket covering lower 2/3 of bed
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.42, 2.75), blanketMat);
+      blanket.position.set(0, 0.96, 0.65);
+      // 2 Plush Pillows
+      [-0.75, 0.75].forEach((px) => {
+        const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 0.72), mattressMat);
+        pillow.position.set(px, 1.24, -1.55);
+        g.add(pillow);
+        disposables.push(pillow.geometry);
+      });
+
+      g.add(frame, headboard, footboard, mattress, blanket);
+      disposables.push(frame.geometry, headboard.geometry, footboard.geometry, mattress.geometry, blanket.geometry);
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+    };
+
+    const addTelevision = (x: number, z: number, rotY: number) => {
+      const g = new THREE.Group();
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.0), woodMat);
+      stand.position.set(0, 0.55, 0);
+      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 0.75), phoneBodyMat);
+      cabinet.position.set(0, 1.82, 0);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), tvScreenMat);
+      screen.position.set(0, 1.85, 0.39);
+      const glowBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), tvGlowMat);
+      glowBar.position.set(0, 1.95, 0.4);
+      const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
+      antL.position.set(-0.25, 2.85, 0);
+      antL.rotation.z = 0.45;
+      const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brassMat);
+      antR.position.set(0.25, 2.85, 0);
+      antR.rotation.z = -0.45;
+
+      g.add(stand, cabinet, screen, glowBar, antL, antR);
+      disposables.push(
+        stand.geometry,
+        cabinet.geometry,
+        screen.geometry,
+        glowBar.geometry,
+        antL.geometry,
+        antR.geometry
+      );
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+    };
+
+    // Corridor Side Tables with Table Lamps & Telephones!
+    addSideTableWithLamp(22, -13.1, true, Math.PI);
+    addSideTableWithLamp(37.2, -33, true, Math.PI / 2);
+
+    // Enclosed 360° Club Rooms (Bigger 17x17 rooms with Bed, Pillows, Blankets, Lamp & Television!)
+    CLUB_ROOMS.forEach((club, idx) => {
       const center = roomCenters[club.id];
-      addHallSegment(center.x, 0, center.z, 13, HALL_H, 13);
+      addHallSegment(center.x, 0, center.z, 17, HALL_H, 17);
       addChandelier(center.x, HALL_H, center.z, 42);
 
       const wallTransforms = [
-        { dx: 0, dz: -6.3, rotY: 0 },
-        { dx: 6.3, dz: 0, rotY: -Math.PI / 2 },
-        { dx: 0, dz: 6.3, rotY: Math.PI },
-        { dx: -6.3, dz: 0, rotY: Math.PI / 2 },
+        { dx: 0, dz: -8.3, rotY: 0 },
+        { dx: 8.3, dz: 0, rotY: -Math.PI / 2 },
+        { dx: 0, dz: 8.3, rotY: Math.PI },
+        { dx: -8.3, dz: 0, rotY: Math.PI / 2 },
       ];
-      club.events.forEach((ev, idx) => {
+      club.events.forEach((ev, eIdx) => {
         const tex = createPosterTexture({
           eyebrow: club.name.toUpperCase(),
           title: ev.title,
@@ -1232,9 +1350,15 @@ export function NevermoreScene({
           accent: club.accent,
         });
         disposables.push(tex);
-        const wt = wallTransforms[idx % 4];
-        addWallFrame(center.x + wt.dx, 3.4, center.z + wt.dz, wt.rotY, tex, 2.8, 3.7);
+        const wt = wallTransforms[eIdx % 4];
+        addWallFrame(center.x + wt.dx, 4.2, center.z + wt.dz, wt.rotY, tex, 2.8, 3.7);
       });
+
+      // Realistic Dorm/Lounge Furniture inside each Club Room
+      const blanketColors = ["#6b21a8", "#0f766e", "#881337"];
+      addBedWithBedding(center.x - 4.8, center.z - 4.8, Math.PI / 4, blanketColors[idx % 3]);
+      addSideTableWithLamp(center.x - 1.8, center.z - 6.2, idx === 2, 0);
+      addTelevision(center.x + 5.2, center.z + 4.8, -Math.PI * 0.75);
     });
 
     // Grand Staircase Upward (y = 0 -> 6.5, tall ceiling 17.5)
@@ -1250,7 +1374,6 @@ export function NevermoreScene({
 
     // Upper Floor Gallery (x = 35..49, z = -74..-110, yBase = 6.5, height = 11.0 -> top 17.5)
     addHallSegment(42, 6.5, -92, 14, 11.0, 36, { openSouth: true, openEast: true });
-    // Close Upper Gallery East wall from z = -74 to z = -98 (leaving z = -98..-110 open to Banquet Turn)
     const upperEastWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 11.0), wallMat);
     upperEastWall.rotation.y = -Math.PI / 2;
     upperEastWall.position.set(49, 12.0, -86);
@@ -1268,25 +1391,23 @@ export function NevermoreScene({
     addWallFrame(42, 10.8, -109.8, 0, ballTex, 8.2, 5.0);
 
     // =========================================================================
-    // 5. UPPER EAST TURN + DOWNWARD STAIRS -> GRAND BANQUET & PARLOUR HALL
+    // 5. UPPER EAST TURN + ACCURATE DOWNWARD STAIRS -> GRAND BANQUET & PARLOUR HALL
     // =========================================================================
-    // Upper East Connector (x = 49..64, z = -98..-110, yBase = 6.5, height = 11.0)
     addHallSegment(56.5, 6.5, -104, 15, 11.0, 12, { openWest: true, openEast: true });
 
-    // Downward Staircase Hall (x = 64..82, z = -98..-110, yBase = 0..17.5)
+    // Downward Staircase Hall (x = 64..82, descending y = 6.5 -> 0.0)
     addHallSegment(73, 0, -104, 18, 17.5, 12, { openWest: true, openEast: true });
     addChandelier(73, 17.3, -104, 40);
-    const downStepGeo = new THREE.BoxGeometry(1.05, 0.36, 10.8);
+    const downStepGeo = new THREE.BoxGeometry(1.05, 0.38, 10.8);
     disposables.push(downStepGeo);
     for (let s = 0; s < 18; s++) {
       const step = new THREE.Mesh(downStepGeo, floorMat);
-      step.position.set(64.5 + s * 1.0, 6.32 - s * 0.355, -104);
+      step.position.set(64.5 + s * 1.0, 6.32 - s * 0.36, -104);
       scene.add(step);
     }
 
-    // GRAND BANQUET & PARLOUR HALL (x = 82..118, z = -122..-86, 36x36, height = 12.2!)
+    // GRAND BANQUET & PARLOUR HALL (x = 82..118, z = -122..-86, 36x36, height = 12.2)
     addHallSegment(100, 0, -104, 36, 12.2, 36, { openWest: true });
-    // Close Banquet West wall except z = -98..-110 doorway
     const banqWestN = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), wallMat);
     banqWestN.rotation.y = Math.PI / 2;
     banqWestN.position.set(82, 6.1, -116);
@@ -1299,52 +1420,84 @@ export function NevermoreScene({
     addChandelier(94, 12.1, -104, 44);
     addChandelier(108, 12.1, -104, 44);
 
-    // Banquet Hall Murals & Heritage Posters
+    // Banquet Hall Murals & Plush Gothic Carpet Runner
     addWallFrame(117.8, 4.8, -104, -Math.PI / 2, ballTex, 9.0, 5.4);
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
 
-    // Furniture Helpers: Dining Table, Chairs, Table Lamp, Vintage Rotary Telephone
-    const lampShadeMat = new THREE.MeshBasicMaterial({ color: "#fde68a" });
-    const phoneBodyMat = new THREE.MeshStandardMaterial({ color: "#111115", roughness: 0.35, metalness: 0.4 });
-    disposables.push(lampShadeMat, phoneBodyMat);
+    const rugGeo = new THREE.PlaneGeometry(24, 22);
+    const rugMat = new THREE.MeshStandardMaterial({ color: "#450a14", roughness: 0.92 });
+    const rug = new THREE.Mesh(rugGeo, rugMat);
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(100, 0.03, -104);
+    scene.add(rug);
+    disposables.push(rugGeo, rugMat);
 
+    // Realistic Dining Table with Draped Velvet Tablecloth & 4-Legged Velvet Chairs
     const addDiningSet = (tx: number, tz: number) => {
-      // Long Oak Dining Table
-      const top = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.22, 3.2), woodMat);
-      top.position.set(tx, 1.35, tz);
-      scene.add(top);
-      disposables.push(top.geometry);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.18, 3.2), woodMat);
+      top.position.set(tx, 1.32, tz);
+      // Draped Crimson Velvet Tablecloth + Overhang Skirts
+      const clothTop = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.08, 3.4), velvetClothMat);
+      clothTop.position.set(tx, 1.43, tz);
+      const skirtN = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.48, 0.06), velvetClothMat);
+      skirtN.position.set(tx, 1.18, tz - 1.7);
+      const skirtS = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.48, 0.06), velvetClothMat);
+      skirtS.position.set(tx, 1.18, tz + 1.7);
+      const skirtW = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 3.4), velvetClothMat);
+      skirtW.position.set(tx - 4.35, 1.18, tz);
+      const skirtE = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 3.4), velvetClothMat);
+      skirtE.position.set(tx + 4.35, 1.18, tz);
+      scene.add(top, clothTop, skirtN, skirtS, skirtW, skirtE);
+      disposables.push(top.geometry, clothTop.geometry, skirtN.geometry, skirtS.geometry, skirtW.geometry, skirtE.geometry);
 
       [-3.6, 3.6].forEach((lx) => {
         [-1.2, 1.2].forEach((lz) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.3, 0.22), woodMat);
-          leg.position.set(tx + lx, 0.65, tz + lz);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.28, 0.22), woodMat);
+          leg.position.set(tx + lx, 0.64, tz + lz);
           scene.add(leg);
           disposables.push(leg.geometry);
         });
       });
 
-      // 6 High-Back Dining Chairs per table
+      // 6 Realistic 4-Legged Velvet Dining Chairs
       [-2.8, 0, 2.8].forEach((cx) => {
-        [-2.0, 2.0].forEach((cz) => {
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.85), woodMat);
-          seat.position.set(tx + cx, 0.85, tz + cz);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.35, 0.14), woodMat);
-          back.position.set(tx + cx, 1.55, tz + cz + (cz > 0 ? 0.36 : -0.36));
-          scene.add(seat, back);
-          disposables.push(seat.geometry, back.geometry);
+        [-2.25, 2.25].forEach((cz) => {
+          const chair = new THREE.Group();
+          [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]].forEach(([clx, clz]) => {
+            const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.84, 6), woodMat);
+            cLeg.position.set(clx, 0.42, clz);
+            chair.add(cLeg);
+            disposables.push(cLeg.geometry);
+          });
+          const seatFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.1, 0.86), woodMat);
+          seatFrame.position.y = 0.84;
+          const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.78), velvetClothMat);
+          cushion.position.y = 0.92;
+          const backSideZ = cz > 0 ? 0.38 : -0.38;
+          const stileL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.25, 0.09), woodMat);
+          stileL.position.set(-0.36, 1.48, backSideZ);
+          const stileR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.25, 0.09), woodMat);
+          stileR.position.set(0.36, 1.48, backSideZ);
+          const backPad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.08), velvetClothMat);
+          backPad.position.set(0, 1.62, backSideZ);
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.12, 0.11), woodMat);
+          topRail.position.set(0, 2.08, backSideZ);
+          chair.add(seatFrame, cushion, stileL, stileR, backPad, topRail);
+          disposables.push(seatFrame.geometry, cushion.geometry, stileL.geometry, stileR.geometry, backPad.geometry, topRail.geometry);
+          chair.position.set(tx + cx, 0, tz + cz);
+          scene.add(chair);
         });
       });
 
-      // 2 Glowing Table Lamps on the Dining Table
+      // 2 Glowing Table Lamps + Gold Plates on the Tablecloth
       [-2.4, 2.4].forEach((lx) => {
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.14, 12), brassMat);
-        base.position.set(tx + lx, 1.52, tz);
+        base.position.set(tx + lx, 1.54, tz);
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.55, 8), brassMat);
-        stem.position.set(tx + lx, 1.82, tz);
+        stem.position.set(tx + lx, 1.84, tz);
         const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.48, 12), lampShadeMat);
-        shade.position.set(tx + lx, 2.22, tz);
+        shade.position.set(tx + lx, 2.24, tz);
         scene.add(base, stem, shade);
         disposables.push(base.geometry, stem.geometry, shade.geometry);
       });
@@ -1352,6 +1505,10 @@ export function NevermoreScene({
 
     addDiningSet(99, -97);
     addDiningSet(99, -111);
+
+    // Side Tables with Lamps in Banquet Hall Corners
+    addSideTableWithLamp(86, -90, false, 0);
+    addSideTableWithLamp(86, -118, false, 0);
 
     // Side Console Table with Vintage Rotary Telephone & Lamp (x = 113, z = -104)
     const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 4.4), woodMat);
@@ -1439,9 +1596,10 @@ export function NevermoreScene({
       new THREE.Vector3(42, 5.8, -64),   // Climbing the Grand Staircase
       new THREE.Vector3(42, 9.2, -78),   // Upper Floor Landing
       new THREE.Vector3(42, 9.2, -102),  // Upper Gallery Turning East
-      new THREE.Vector3(60, 9.2, -104),  // Top of Downward Stairs
-      new THREE.Vector3(73, 5.8, -104),  // Descending Downward Stairs
-      new THREE.Vector3(88, 3.2, -104),  // Entering Grand Banquet & Parlour Hall
+      new THREE.Vector3(62, 9.2, -104),  // Top of Downward Stairs
+      new THREE.Vector3(70, 7.1, -104),  // Descending Downward Stairs (Upper)
+      new THREE.Vector3(77, 4.5, -104),  // Descending Downward Stairs (Lower)
+      new THREE.Vector3(85, 2.9, -104),  // Entering Grand Banquet & Parlour Hall
     ]);
 
     const hemi = new THREE.HemisphereLight("#e2e8f0", "#291d18", 1.35);
@@ -1509,10 +1667,10 @@ export function NevermoreScene({
       if (roomId && roomCenters[roomId]) {
         const c = roomCenters[roomId];
         const angle = clamped * Math.PI * 2;
-        camera.position.set(c.x + Math.sin(angle) * 1.4, c.y + 0.3, c.z + Math.cos(angle) * 1.4);
+        camera.position.set(c.x + Math.sin(angle) * 2.8, c.y + 0.5, c.z + Math.cos(angle) * 2.8);
         camera.lookAt(
           c.x - Math.sin(angle) * 5.0,
-          c.y + 0.3 - mouse.y * 0.3,
+          c.y + 0.1 - mouse.y * 0.3,
           c.z - Math.cos(angle) * 5.0
         );
         camLight.position.set(c.x, c.y + 2, c.z);
