@@ -936,6 +936,18 @@ export function NevermoreScene({
     prevMysteryRoomRef.current = inMysteryRoom;
     inMysteryRoomRef.current = inMysteryRoom;
   }, [inMysteryRoom]);
+  useEffect(() => { onSelectRoomRef.current = onSelectRoom; }, [onSelectRoom]);
+  useEffect(() => { lightsOnRef.current = lightsOn; }, [lightsOn]);
+  useEffect(() => { onToggleLightsRef.current = onToggleLights; }, [onToggleLights]);
+  useEffect(() => { onNearDoorRef.current = onNearDoor; }, [onNearDoor]);
+  useEffect(() => { matOpenRef.current = matOpen; }, [matOpen]);
+  useEffect(() => { onClickVaultSwitchRef.current = onClickVaultSwitch; }, [onClickVaultSwitch]);
+  useEffect(() => { onEnterSecretRoomRef.current = onEnterSecretRoom; }, [onEnterSecretRoom]);
+  useEffect(() => { lockerUnlockedRef.current = lockerUnlocked; }, [lockerUnlocked]);
+  useEffect(() => { onClickLockerRef.current = onClickLocker; }, [onClickLocker]);
+  useEffect(() => { hasKeyRef.current = hasKey; }, [hasKey]);
+  useEffect(() => { onPickupKeyRef.current = onPickupKey; }, [onPickupKey]);
+  useEffect(() => { mysteryOpenRef.current = mysteryOpen; }, [mysteryOpen]);
   useEffect(() => { onOpenMysteryDoorRef.current = onOpenMysteryDoor; }, [onOpenMysteryDoor]);
   useEffect(() => { onClickTelevisionRef.current = onClickTelevision; }, [onClickTelevision]);
   useEffect(() => { onClickPortraitShortRef.current = onClickPortraitShort; }, [onClickPortraitShort]);
@@ -1839,6 +1851,20 @@ export function NevermoreScene({
     addWallFrame(-5.85, 3.4, -15, Math.PI / 2, p0Tex, 2.5, 3.3);
     addWallFrame(0, 3.8, -23.8, 0, dormTex, 4.8, 3.1);
 
+    // Glowing Neon "PSIT" Sign shared material (Foyer Entry Wall + Mystery Door + Banquet Hall)
+    const psitTex = createPsitNeonTexture();
+    const psitMat = new THREE.MeshBasicMaterial({ map: psitTex });
+    disposables.push(psitTex, psitMat);
+
+    // 1) Entry Empty Corridor Wall (Foyer East Wall)
+    const psitFoyerSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), psitMat);
+    psitFoyerSign.rotation.y = -Math.PI / 2;
+    psitFoyerSign.position.set(5.82, 4.4, -5);
+    const psitFoyerLight = new THREE.PointLight("#e879f9", 16, 20, 1.3);
+    psitFoyerLight.position.set(3.8, 4.4, -5);
+    scene.add(psitFoyerSign, psitFoyerLight);
+    disposables.push(psitFoyerSign.geometry);
+
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
     const eastNorthWall = new THREE.Mesh(new THREE.PlaneGeometry(30, HALL_H), wallMat);
@@ -2118,6 +2144,12 @@ export function NevermoreScene({
     scene.add(mysterySign);
     clickableDoors.push(mysterySign);
 
+    // 2) Glowing Neon "PSIT" Sign right above the Mystery Door
+    const psitMysterySign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), psitMat);
+    psitMysterySign.position.set(42, 15.95, -109.7);
+    scene.add(psitMysterySign);
+    disposables.push(psitMysterySign.geometry);
+
     const mysteryPivotW = new THREE.Group();
     mysteryPivotW.position.set(39.1, 6.5, -109.8);
     const mysteryPivotE = new THREE.Group();
@@ -2301,16 +2333,14 @@ export function NevermoreScene({
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
 
-    // Glowing Neon "PSIT" College Name Sign in the Grand Banquet Hall
-    const psitTex = createPsitNeonTexture();
-    const psitMat = new THREE.MeshBasicMaterial({ map: psitTex });
+    // 3) Glowing Neon "PSIT" College Name Sign in the Grand Banquet Hall
     const psitSign = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), psitMat);
     psitSign.rotation.y = -Math.PI / 2;
     psitSign.position.set(117.7, 9.3, -104);
     const psitNeonLight = new THREE.PointLight("#e879f9", 24, 28, 1.3);
     psitNeonLight.position.set(115.2, 9.3, -104);
     scene.add(psitSign, psitNeonLight);
-    disposables.push(psitTex, psitMat, psitSign.geometry);
+    disposables.push(psitSign.geometry);
 
     // Flat Crimson Carpet Mat (no folding!) + Wall-Mounted Secret Vault Switch Lever
     const rugGroup = new THREE.Group();
