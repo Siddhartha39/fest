@@ -13,6 +13,27 @@ const PASS_PRICES: Record<string, number> = {
   "The Rave'n Ball Pass": 599,
 };
 
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function RegisterPage() {
   const [submitted, setSubmitted] = useState(false);
   const [name, setName] = useState("");
@@ -48,6 +69,69 @@ export default function RegisterPage() {
         setErrorMsg(data.error || "Could not initialize payment order.");
         return;
       }
+
+      // If live/test Razorpay API keys are configured, launch the official Razorpay Checkout
+      if (data.mode === "razorpay" && data.keyId) {
+        const loaded = await loadRazorpayCheckoutScript();
+        if (!loaded || !window.Razorpay) {
+          setErrorMsg("Failed to load Razorpay Checkout SDK.");
+          return;
+        }
+        const rzp = new window.Razorpay({
+          key: data.keyId,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "IGNITIA'27 — PSIT",
+          description: passType,
+          order_id: data.orderId,
+          prefill: { name, email },
+          theme: { color: "#072654" },
+          handler: async (response: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            const vRes = await fetch("/api/payment/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                mode: "razorpay",
+                orderId: response.razorpay_order_id,
+                paymentId: response.razorpay_payment_id,
+                signature: response.razorpay_signature,
+              }),
+            });
+            const vData = await vRes.json();
+            if (vRes.ok && vData.verified) {
+              const newId = `NVM-27-${Math.floor(1000 + Math.random() * 9000)}`;
+              setPaymentReceipt({
+                orderId: response.razorpay_order_id,
+                paymentId: response.razorpay_payment_id,
+              });
+              setIgnitiaId(newId);
+              setSubmitted(true);
+              const dbRes = await saveRegistration({
+                ignitiaId: newId,
+                name,
+                email,
+                college,
+                passType,
+                amountRupees: selectedPrice,
+                orderId: response.razorpay_order_id,
+                paymentId: response.razorpay_payment_id,
+                paymentMode: "razorpay",
+                createdAt: new Date().toISOString(),
+              });
+              setDbSaved(dbRes.saved);
+            } else {
+              setErrorMsg(vData.error || "Payment signature verification failed.");
+            }
+          },
+        });
+        rzp.open();
+        return;
+      }
+
       setOrderInfo({ orderId: data.orderId, amountRupees: selectedPrice });
     } catch {
       setErrorMsg("Network error creating payment order.");
