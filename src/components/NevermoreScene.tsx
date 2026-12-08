@@ -813,6 +813,53 @@ function createPortraitShortTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createPsitNeonTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#090412";
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Outer neon glow border
+  ctx.save();
+  ctx.shadowColor = "#e879f9";
+  ctx.shadowBlur = 28;
+  ctx.strokeStyle = "#f0abfc";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(24, 24, 976, 464);
+  ctx.restore();
+
+  // Giant Neon "PSIT" lettering
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "#d946ef";
+  ctx.shadowBlur = 45;
+  ctx.fillStyle = "#fae8ff";
+  ctx.font = "900 220px Georgia, serif";
+  ctx.fillText("PSIT", 512, 235);
+  ctx.strokeStyle = "#e879f9";
+  ctx.lineWidth = 4;
+  ctx.strokeText("PSIT", 512, 235);
+  ctx.restore();
+
+  // Subtitle in cyan neon
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.shadowColor = "#22d3ee";
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = "#a5f3fc";
+  ctx.font = "bold 26px monospace";
+  ctx.fillText("PRANVEER SINGH INSTITUTE OF TECHNOLOGY", 512, 410);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function NevermoreScene({
   scrollProgress,
   activeRoom,
@@ -837,6 +884,8 @@ export function NevermoreScene({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(scrollProgress);
   const activeRoomRef = useRef<string | null>(activeRoom);
+  const openingClubRef = useRef<string | null>(null);
+  const doorHoldUntilRef = useRef<Record<string, number>>({});
   const onSelectRoomRef = useRef(onSelectRoom);
   const lightsOnRef = useRef(lightsOn);
   const onToggleLightsRef = useRef(onToggleLights);
@@ -855,22 +904,38 @@ export function NevermoreScene({
   const onClickTelevisionRef = useRef(onClickTelevision);
   const onClickPortraitShortRef = useRef(onClickPortraitShort);
 
+  const prevRoomRef = useRef<string | null>(null);
+  const snapOnExitRef = useRef<(() => void) | null>(null);
+
   useEffect(() => { targetProgressRef.current = scrollProgress; }, [scrollProgress]);
-  useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
-  useEffect(() => { onSelectRoomRef.current = onSelectRoom; }, [onSelectRoom]);
-  useEffect(() => { lightsOnRef.current = lightsOn; }, [lightsOn]);
-  useEffect(() => { onToggleLightsRef.current = onToggleLights; }, [onToggleLights]);
-  useEffect(() => { onNearDoorRef.current = onNearDoor; }, [onNearDoor]);
-  useEffect(() => { matOpenRef.current = matOpen; }, [matOpen]);
-  useEffect(() => { onClickVaultSwitchRef.current = onClickVaultSwitch; }, [onClickVaultSwitch]);
-  useEffect(() => { inSecretRoomRef.current = inSecretRoom; }, [inSecretRoom]);
-  useEffect(() => { onEnterSecretRoomRef.current = onEnterSecretRoom; }, [onEnterSecretRoom]);
-  useEffect(() => { lockerUnlockedRef.current = lockerUnlocked; }, [lockerUnlocked]);
-  useEffect(() => { onClickLockerRef.current = onClickLocker; }, [onClickLocker]);
-  useEffect(() => { hasKeyRef.current = hasKey; }, [hasKey]);
-  useEffect(() => { onPickupKeyRef.current = onPickupKey; }, [onPickupKey]);
-  useEffect(() => { mysteryOpenRef.current = mysteryOpen; }, [mysteryOpen]);
-  useEffect(() => { inMysteryRoomRef.current = inMysteryRoom; }, [inMysteryRoom]);
+  useEffect(() => {
+    const prev = prevRoomRef.current;
+    if (prev && !activeRoom) {
+      doorHoldUntilRef.current[prev] = performance.now() + 500;
+      openingClubRef.current = null;
+      snapOnExitRef.current?.();
+    }
+    prevRoomRef.current = activeRoom;
+    activeRoomRef.current = activeRoom;
+  }, [activeRoom]);
+
+  const prevSecretRef = useRef(false);
+  useEffect(() => {
+    if (prevSecretRef.current && !inSecretRoom) {
+      snapOnExitRef.current?.();
+    }
+    prevSecretRef.current = inSecretRoom;
+    inSecretRoomRef.current = inSecretRoom;
+  }, [inSecretRoom]);
+
+  const prevMysteryRoomRef = useRef(false);
+  useEffect(() => {
+    if (prevMysteryRoomRef.current && !inMysteryRoom) {
+      snapOnExitRef.current?.();
+    }
+    prevMysteryRoomRef.current = inMysteryRoom;
+    inMysteryRoomRef.current = inMysteryRoom;
+  }, [inMysteryRoom]);
   useEffect(() => { onOpenMysteryDoorRef.current = onOpenMysteryDoor; }, [onOpenMysteryDoor]);
   useEffect(() => { onClickTelevisionRef.current = onClickTelevision; }, [onClickTelevision]);
   useEffect(() => { onClickPortraitShortRef.current = onClickPortraitShort; }, [onClickPortraitShort]);
@@ -1672,6 +1737,8 @@ export function NevermoreScene({
       "cybersec-club": { x: 62, y: 2.6, z: -38 },
     };
 
+    const clubDoorPivots: Record<string, THREE.Group> = {};
+
     const addClickableClubDoor = (
       clubIndex: number,
       x: number,
@@ -1688,7 +1755,12 @@ export function NevermoreScene({
       const leverGeo = new THREE.BoxGeometry(0.36, 0.07, 0.08);
       disposables.push(doorGeo, frameJambGeo, frameTopGeo, panelGeo, backplateGeo, leverGeo);
 
+      const hingeOffset = 1.4;
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-hingeOffset, 0, 0);
+
       const doorMesh = new THREE.Mesh(doorGeo, woodMat);
+      doorMesh.position.set(hingeOffset, 0, 0);
       doorMesh.userData = { clubId: club.id };
       clickableDoors.push(doorMesh);
 
@@ -1707,18 +1779,18 @@ export function NevermoreScene({
       });
       disposables.push(panelMat);
       const upperPanel = new THREE.Mesh(panelGeo, panelMat);
-      upperPanel.position.set(0, 1.05, 0.12);
+      upperPanel.position.set(hingeOffset, 1.05, 0.12);
       upperPanel.userData = { clubId: club.id };
       const lowerPanel = new THREE.Mesh(panelGeo, panelMat);
-      lowerPanel.position.set(0, -1.0, 0.12);
+      lowerPanel.position.set(hingeOffset, -1.0, 0.12);
       lowerPanel.userData = { clubId: club.id };
 
       // Brass Escutcheon Backplate & Lever Handle
       const backplate = new THREE.Mesh(backplateGeo, brassMat);
-      backplate.position.set(1.02, -0.1, 0.13);
+      backplate.position.set(hingeOffset + 1.02, -0.1, 0.13);
       backplate.userData = { clubId: club.id };
       const handleLever = new THREE.Mesh(leverGeo, brassMat);
-      handleLever.position.set(0.88, -0.05, 0.19);
+      handleLever.position.set(hingeOffset + 0.88, -0.05, 0.19);
       handleLever.userData = { clubId: club.id };
       clickableDoors.push(backplate, handleLever);
 
@@ -1728,7 +1800,7 @@ export function NevermoreScene({
       const ptrMat = new THREE.MeshBasicMaterial({ map: ptrTex });
       disposables.push(ptrTex, ptrGeo, ptrMat);
       const ptrSign = new THREE.Mesh(ptrGeo, ptrMat);
-      ptrSign.position.set(-0.05, -0.05, 0.16);
+      ptrSign.position.set(hingeOffset - 0.05, -0.05, 0.16);
       ptrSign.userData = { clubId: club.id };
       clickableDoors.push(ptrSign);
 
@@ -1741,18 +1813,10 @@ export function NevermoreScene({
       sign.userData = { clubId: club.id };
       clickableDoors.push(sign);
 
-      doorGroup.add(
-        doorMesh,
-        jambL,
-        jambR,
-        lintel,
-        upperPanel,
-        lowerPanel,
-        backplate,
-        handleLever,
-        ptrSign,
-        sign
-      );
+      doorPivot.add(doorMesh, upperPanel, lowerPanel, backplate, handleLever, ptrSign);
+      clubDoorPivots[club.id] = doorPivot;
+
+      doorGroup.add(doorPivot, jambL, jambR, lintel, sign);
       doorGroup.position.set(x, 2.4, z);
       doorGroup.rotation.y = rotY;
       scene.add(doorGroup);
@@ -2237,6 +2301,17 @@ export function NevermoreScene({
     addWallFrame(100, 4.5, -86.2, Math.PI, libTex, 6.0, 3.6);
     addWallFrame(100, 4.5, -121.8, 0, p1Tex, 3.2, 4.2);
 
+    // Glowing Neon "PSIT" College Name Sign in the Grand Banquet Hall
+    const psitTex = createPsitNeonTexture();
+    const psitMat = new THREE.MeshBasicMaterial({ map: psitTex });
+    const psitSign = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), psitMat);
+    psitSign.rotation.y = -Math.PI / 2;
+    psitSign.position.set(117.7, 9.3, -104);
+    const psitNeonLight = new THREE.PointLight("#e879f9", 24, 28, 1.3);
+    psitNeonLight.position.set(115.2, 9.3, -104);
+    scene.add(psitSign, psitNeonLight);
+    disposables.push(psitTex, psitMat, psitSign.geometry);
+
     // Flat Crimson Carpet Mat (no folding!) + Wall-Mounted Secret Vault Switch Lever
     const rugGroup = new THREE.Group();
     const rugGeo = new THREE.BoxGeometry(10, 0.08, 10);
@@ -2603,7 +2678,11 @@ export function NevermoreScene({
         } else if (data.isMysteryDoor) {
           onOpenMysteryDoorRef.current();
         } else if (data.clubId) {
-          onSelectRoomRef.current(data.clubId);
+          const clickedClubId = String(data.clubId);
+          openingClubRef.current = clickedClubId;
+          setTimeout(() => {
+            onSelectRoomRef.current(clickedClubId);
+          }, 420);
         }
       }
     };
@@ -2632,6 +2711,16 @@ export function NevermoreScene({
     const smoothLookAt = new THREE.Vector3(0, 11.5, -3);
     const targetLookAt = new THREE.Vector3(0, 11.5, -3);
     const switchPos = new THREE.Vector3(-5.8, 2.55, -6);
+
+    snapOnExitRef.current = () => {
+      currentProgress = targetProgressRef.current;
+      const c = Math.max(0, Math.min(0.992, currentProgress));
+      const p = cameraCurve.getPointAt(c);
+      const l = cameraCurve.getPointAt(Math.min(1, c + 0.035));
+      smoothCamPos.copy(p);
+      smoothLookAt.copy(l);
+    };
+
     let animId = 0;
     const clock = new THREE.Clock();
 
@@ -2664,6 +2753,17 @@ export function NevermoreScene({
       const mTargetRot = mysteryOpenRef.current ? 1.42 : 0;
       mysteryPivotW.rotation.y += (-mTargetRot - mysteryPivotW.rotation.y) * 0.06;
       mysteryPivotE.rotation.y += (mTargetRot - mysteryPivotE.rotation.y) * 0.06;
+
+      // Smoothly animate every Club Room Door opening & closing!
+      const nowMs = performance.now();
+      Object.entries(clubDoorPivots).forEach(([cid, pivot]) => {
+        const isOpen =
+          activeRoomRef.current === cid ||
+          openingClubRef.current === cid ||
+          (doorHoldUntilRef.current[cid] ?? 0) > nowMs;
+        const targetRot = isOpen ? -1.45 : 0;
+        pivot.rotation.y += (targetRot - pivot.rotation.y) * 0.12;
+      });
 
       // Flying Birds animation when Mystery Door opens!
       if (mysteryOpenRef.current) {

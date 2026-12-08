@@ -78,6 +78,27 @@ export default function HomePage() {
   const currentClub = CLUB_ROOMS.find((c) => c.id === activeRoom) ?? null;
   const nearClub = CLUB_ROOMS.find((c) => c.id === nearDoor) ?? null;
 
+  const CLUB_EXIT_PROGRESS: Record<string, number> = {
+    "ai-guild": 0.355,
+    "robotics-lab": 0.445,
+    "cybersec-club": 0.575,
+  };
+
+  const restoreScrollProgress = (progress: number) => {
+    const track = trackRef.current;
+    if (track) {
+      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+      window.scrollTo({ top: progress * maxScroll, behavior: "instant" as ScrollBehavior });
+    }
+    setScrollProgress(progress);
+  };
+
+  const handleExitClubRoom = () => {
+    const exitProg = activeRoom ? (CLUB_EXIT_PROGRESS[activeRoom] ?? 0.355) : 0.355;
+    restoreScrollProgress(exitProg);
+    setActiveRoom(null);
+  };
+
   const handleOpenMysteryDoor = () => {
     if (hasKey) {
       setMysteryOpen(true);
@@ -406,7 +427,10 @@ export default function HomePage() {
             )}
             <button
               type="button"
-              onClick={() => setInSecretRoom(false)}
+              onClick={() => {
+                restoreScrollProgress(0.90);
+                setInSecretRoom(false);
+              }}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs uppercase tracking-[0.16em] hover:bg-white/20 transition"
             >
               <X className="w-4 h-4" />
@@ -432,7 +456,10 @@ export default function HomePage() {
           </div>
           <button
             type="button"
-            onClick={() => setInMysteryRoom(false)}
+            onClick={() => {
+              restoreScrollProgress(0.73);
+              setInMysteryRoom(false);
+            }}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:brightness-110 transition"
           >
             <X className="w-4 h-4" />
@@ -459,7 +486,7 @@ export default function HomePage() {
 
           <button
             type="button"
-            onClick={() => setActiveRoom(null)}
+            onClick={handleExitClubRoom}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.18em] hover:brightness-110 transition"
           >
             <X className="w-4 h-4" />
