@@ -3,7 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
-import { CheckCircle2, Feather } from "lucide-react";
+import { CheckCircle2, CreditCard, Feather } from "lucide-react";
+import { RazorpayDemoModal } from "@/components/RazorpayDemoModal";
+
+const PASS_PRICES: Record<string, number> = {
+  "All-Access Nevermore Crest": 799,
+  "Midnight Hackathon Pass": 499,
+  "The Rave'n Ball Pass": 599,
+};
 
 export default function RegisterPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -12,12 +19,39 @@ export default function RegisterPage() {
   const [college, setCollege] = useState("");
   const [passType, setPassType] = useState("All-Access Nevermore Crest");
   const [ignitiaId, setIgnitiaId] = useState("");
+  const [creatingOrder, setCreatingOrder] = useState(false);
+  const [orderInfo, setOrderInfo] = useState<{ orderId: string; amountRupees: number } | null>(null);
+  const [paymentReceipt, setPaymentReceipt] = useState<{ orderId: string; paymentId: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const selectedPrice = PASS_PRICES[passType] ?? 799;
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !college.trim()) return;
-    setIgnitiaId(`NVM-27-${Math.floor(1000 + Math.random() * 9000)}`);
-    setSubmitted(true);
+    setErrorMsg(null);
+    setCreatingOrder(true);
+    try {
+      const res = await fetch("/api/payment/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: selectedPrice,
+          passType,
+          customer: { name, email, college },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.orderId) {
+        setErrorMsg(data.error || "Could not initialize payment order.");
+        return;
+      }
+      setOrderInfo({ orderId: data.orderId, amountRupees: selectedPrice });
+    } catch {
+      setErrorMsg("Network error creating payment order.");
+    } finally {
+      setCreatingOrder(false);
+    }
   };
 
   return (
@@ -54,6 +88,12 @@ export default function RegisterPage() {
                 {ignitiaId}
               </div>
               <div className="text-xs text-white/60 mt-1">{passType}</div>
+              {paymentReceipt && (
+                <div className="mt-3 pt-3 border-t border-white/10 text-[11px] text-emerald-300 space-y-0.5">
+                  <div>PAYMENT VERIFIED (DEMO) • ₹{selectedPrice}</div>
+                  <div className="text-white/50">Payment ID: {paymentReceipt.paymentId}</div>
+                </div>
+              )}
             </div>
             <Link
               href="/events"
@@ -124,16 +164,42 @@ export default function RegisterPage() {
               </select>
             </div>
 
+            {errorMsg && (
+              <div className="rounded-xl bg-red-500/15 border border-red-500/40 px-4 py-2.5 text-xs text-red-200">
+                {errorMsg}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] font-bold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 hover:brightness-110 transition"
+              disabled={creatingOrder}
+              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] font-bold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 hover:brightness-110 transition disabled:opacity-60"
             >
-              <Feather className="w-4 h-4" />
-              <span>Claim Nevermore Crest</span>
+              <CreditCard className="w-4 h-4" />
+              <span>
+                {creatingOrder ? "Initializing Gateway..." : `Proceed to Pay ₹${selectedPrice} (Demo)`}
+              </span>
             </button>
           </form>
         )}
       </main>
+
+      {orderInfo && (
+        <RazorpayDemoModal
+          orderId={orderInfo.orderId}
+          amountRupees={orderInfo.amountRupees}
+          passType={passType}
+          customerName={name}
+          customerEmail={email}
+          onSuccess={(receipt) => {
+            setPaymentReceipt(receipt);
+            setOrderInfo(null);
+            setIgnitiaId(`NVM-27-${Math.floor(1000 + Math.random() * 9000)}`);
+            setSubmitted(true);
+          }}
+          onClose={() => setOrderInfo(null)}
+        />
+      )}
     </div>
   );
 }
