@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
-import { CheckCircle2, CreditCard, Feather } from "lucide-react";
+import { CheckCircle2, CreditCard, Database } from "lucide-react";
 import { RazorpayDemoModal } from "@/components/RazorpayDemoModal";
+import { saveRegistration } from "@/lib/db";
 
 const PASS_PRICES: Record<string, number> = {
   "All-Access Nevermore Crest": 799,
@@ -22,6 +23,7 @@ export default function RegisterPage() {
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [orderInfo, setOrderInfo] = useState<{ orderId: string; amountRupees: number } | null>(null);
   const [paymentReceipt, setPaymentReceipt] = useState<{ orderId: string; paymentId: string } | null>(null);
+  const [dbSaved, setDbSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const selectedPrice = PASS_PRICES[passType] ?? 799;
@@ -89,9 +91,15 @@ export default function RegisterPage() {
               </div>
               <div className="text-xs text-white/60 mt-1">{passType}</div>
               {paymentReceipt && (
-                <div className="mt-3 pt-3 border-t border-white/10 text-[11px] text-emerald-300 space-y-0.5">
+                <div className="mt-3 pt-3 border-t border-white/10 text-[11px] text-emerald-300 space-y-1">
                   <div>PAYMENT VERIFIED (DEMO) • ₹{selectedPrice}</div>
                   <div className="text-white/50">Payment ID: {paymentReceipt.paymentId}</div>
+                  {dbSaved && (
+                    <div className="inline-flex items-center gap-1.5 text-purple-300 pt-1">
+                      <Database className="w-3.5 h-3.5" />
+                      <span>Synced to Firebase Database</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -191,11 +199,25 @@ export default function RegisterPage() {
           passType={passType}
           customerName={name}
           customerEmail={email}
-          onSuccess={(receipt) => {
+          onSuccess={async (receipt) => {
+            const newId = `NVM-27-${Math.floor(1000 + Math.random() * 9000)}`;
             setPaymentReceipt(receipt);
             setOrderInfo(null);
-            setIgnitiaId(`NVM-27-${Math.floor(1000 + Math.random() * 9000)}`);
+            setIgnitiaId(newId);
             setSubmitted(true);
+            const dbRes = await saveRegistration({
+              ignitiaId: newId,
+              name,
+              email,
+              college,
+              passType,
+              amountRupees: selectedPrice,
+              orderId: receipt.orderId,
+              paymentId: receipt.paymentId,
+              paymentMode: "demo",
+              createdAt: new Date().toISOString(),
+            });
+            setDbSaved(dbRes.saved);
           }}
           onClose={() => setOrderInfo(null)}
         />
