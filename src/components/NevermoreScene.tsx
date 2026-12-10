@@ -2079,7 +2079,7 @@ export function NevermoreScene({
           464,
           (c) =>
             activeRoomRef.current === roomVideoClubId ||
-            (roomVideoClubId === "ai-guild" && lightsOnRef.current && c >= 0.31 && c <= 0.42)
+            (roomVideoClubId === "ai-guild" && lightsOnRef.current && c >= 0.342 && c <= 0.392)
         );
       }
     };
@@ -2133,6 +2133,8 @@ export function NevermoreScene({
         { dx: -11.8, dz: 0, rotY: Math.PI / 2 },
       ];
       club.events.forEach((ev, eIdx) => {
+        // Keep Room 1 South doorway completely clear of posters
+        if (idx === 0 && eIdx % 4 === 2) return;
         const tex = createPosterTexture({
           eyebrow: club.name.toUpperCase(),
           title: ev.title,
