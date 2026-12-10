@@ -2373,8 +2373,12 @@ export function NevermoreScene({
     const banqWestS = new THREE.Mesh(new THREE.PlaneGeometry(12, 12.2), banquetWallMat);
     banqWestS.rotation.y = Math.PI / 2;
     banqWestS.position.set(82, 6.1, -92);
-    scene.add(banqWestN, banqWestS);
-    disposables.push(banqWestN.geometry, banqWestS.geometry);
+    // Seal upper gap between Downward Staircase ceiling (y = 17.5) and Banquet Hall ceiling (y = 12.2)
+    const banqWestTop = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.5), wallMat);
+    banqWestTop.rotation.y = -Math.PI / 2;
+    banqWestTop.position.set(82, 12.2 + 2.75, -104);
+    scene.add(banqWestN, banqWestS, banqWestTop);
+    disposables.push(banqWestN.geometry, banqWestS.geometry, banqWestTop.geometry);
 
     // 3D Carved Mahogany Pilasters & Gilded Wall Sconces around the Big Hall Walls
     const pilasterGeo = new THREE.BoxGeometry(0.65, 12.0, 0.65);
