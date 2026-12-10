@@ -2379,7 +2379,7 @@ export function NevermoreScene({
     // Secret Stairs placed cleanly along the SIDE (z = -113.5, x = 88.5..95.5) so the center & locker are 100% open!
     const trapdoorGroup = new THREE.Group();
     const trapFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(6.8, 0.14, 4.4),
+      new THREE.BoxGeometry(2.8, 0.12, 4.0),
       new THREE.MeshBasicMaterial({ color: "#fbbf24" })
     );
     trapFrame.position.set(99.5, 0.02, -104);
@@ -2390,7 +2390,7 @@ export function NevermoreScene({
 
     const trapLabelTex = createSecretHatchTexture();
     const trapLabelMat = new THREE.MeshBasicMaterial({ map: trapLabelTex });
-    const trapLabel = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.2), trapLabelMat);
+    const trapLabel = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 2.65), trapLabelMat);
     trapLabel.rotation.x = -Math.PI / 2;
     trapLabel.rotation.z = -Math.PI / 2;
     trapLabel.position.set(99.5, 0.095, -104);

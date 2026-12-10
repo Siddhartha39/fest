@@ -31,6 +31,7 @@ export default function HomePage() {
   const [mysteryOpen, setMysteryOpen] = useState(false);
   const [inMysteryRoom, setInMysteryRoom] = useState(false);
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
+  const autoEnteredFirstRoomRef = useRef(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -113,8 +114,24 @@ export default function HomePage() {
 
   const heroOpacity = activeRoom || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
   const needsSwitch = !activeRoom && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
+  const switchMissed = needsSwitch && scrollProgress >= 0.30;
   const inCorridor = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
   const inBanquetHall = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
+
+  useEffect(() => {
+    if (
+      lightsOn &&
+      !activeRoom &&
+      !inSecretRoom &&
+      !inMysteryRoom &&
+      !autoEnteredFirstRoomRef.current &&
+      scrollProgress >= 0.33 &&
+      scrollProgress <= 0.39
+    ) {
+      autoEnteredFirstRoomRef.current = true;
+      setActiveRoom("ai-guild");
+    }
+  }, [lightsOn, activeRoom, inSecretRoom, inMysteryRoom, scrollProgress]);
 
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
@@ -252,12 +269,18 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Darkness Switchboard Prompt at Foyer Entrance */}
+      {/* Darkness Switchboard Prompt (bottom in Foyer, centered if missed) */}
       {needsSwitch && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
-          <div className="p-5 rounded-2xl bg-[#0b0912]/95 backdrop-blur-lg border border-red-500/50 shadow-[0_0_40px_rgba(239,68,68,0.28)] text-center">
+        <div
+          className={
+            switchMissed
+              ? "fixed inset-0 z-30 flex items-center justify-center p-4 pointer-events-none"
+              : "fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md"
+          }
+        >
+          <div className="pointer-events-auto w-full max-w-md p-5 rounded-2xl bg-[#0b0912]/95 backdrop-blur-lg border border-red-500/50 shadow-[0_0_40px_rgba(239,68,68,0.32)] text-center">
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.26em] text-red-400 uppercase">
-              POWER OUTAGE IN THE FOYER
+              {switchMissed ? "SWITCHBOARD MISSED • LIGHTS OFF" : "POWER OUTAGE IN THE FOYER"}
             </div>
             <p className="text-sm text-white/85 mt-1.5">
               It&apos;s pitch dark inside. Click the <span className="text-amber-300 font-semibold">Switchboard</span> on the left wall to turn on the mansion lights.
@@ -274,30 +297,26 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Subtle Door Tilt Instruction Toast for Each Club Room */}
+      {/* Door Click Instruction Toast for Rooms After the 1st Room */}
       {inCorridor && nearClub && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
-          <button
-            type="button"
-            onClick={() => setActiveRoom(nearClub.id)}
-            className="w-full p-4 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-white/20 hover:border-[#d4af37] transition-all text-left flex items-center justify-between gap-4 shadow-2xl"
-          >
+          <div className="w-full p-4 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-white/20 text-left flex items-center justify-between gap-4 shadow-2xl">
             <div>
               <div
                 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] uppercase"
                 style={{ color: nearClub.accent }}
               >
-                DOOR AHEAD • CLICK TO ENTER
+                DOOR AHEAD • CLICK THE 3D DOOR TO ENTER
               </div>
               <div className="font-[family-name:var(--font-cinzel)] text-lg font-bold text-[#f4efe6] mt-0.5">
                 {nearClub.name}
               </div>
               <div className="text-xs text-white/60">
-                Click door to explore club events, or keep scrolling to continue.
+                Click the 3D door on the wall to enter this room, or keep scrolling to continue.
               </div>
             </div>
             <DoorOpen className="w-6 h-6 shrink-0" style={{ color: nearClub.accent }} />
-          </button>
+          </div>
         </div>
       )}
 
