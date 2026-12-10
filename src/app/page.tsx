@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, X } from "lucide-react";
+import { ArrowRight, ChevronDown, DoorOpen, KeyRound, Lightbulb, Moon, Sun, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { HeroGothicCanvas } from "@/components/HeroGothicCanvas";
@@ -31,6 +31,8 @@ export default function HomePage() {
   const [mysteryOpen, setMysteryOpen] = useState(false);
   const [inMysteryRoom, setInMysteryRoom] = useState(false);
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
+  const [firstRoomTour, setFirstRoomTour] = useState(false);
+  const [isDayMode, setIsDayMode] = useState(false);
   const autoEnteredFirstRoomRef = useRef(false);
 
   useEffect(() => {
@@ -112,16 +114,17 @@ export default function HomePage() {
     }
   };
 
-  const heroOpacity = activeRoom || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
-  const needsSwitch = !activeRoom && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
+  const heroOpacity = activeRoom || firstRoomTour || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
+  const needsSwitch = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
   const switchMissed = needsSwitch && scrollProgress >= 0.30;
-  const inCorridor = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
-  const inBanquetHall = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
+  const inCorridor = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
+  const inBanquetHall = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
 
   useEffect(() => {
     if (
       lightsOn &&
       !activeRoom &&
+      !firstRoomTour &&
       !inSecretRoom &&
       !inMysteryRoom &&
       !autoEnteredFirstRoomRef.current &&
@@ -129,9 +132,9 @@ export default function HomePage() {
       scrollProgress <= 0.39
     ) {
       autoEnteredFirstRoomRef.current = true;
-      setActiveRoom("ai-guild");
+      setFirstRoomTour(true);
     }
-  }, [lightsOn, activeRoom, inSecretRoom, inMysteryRoom, scrollProgress]);
+  }, [lightsOn, activeRoom, firstRoomTour, inSecretRoom, inMysteryRoom, scrollProgress]);
 
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
@@ -169,7 +172,32 @@ export default function HomePage() {
         onOpenMysteryDoor={handleOpenMysteryDoor}
         onClickTelevision={() => {}}
         onClickPortraitShort={() => {}}
+        firstRoomTour={firstRoomTour}
+        onFinishFirstRoomTour={() => {
+          setFirstRoomTour(false);
+          restoreScrollProgress(0.40);
+        }}
+        isDayMode={isDayMode}
       />
+
+      {/* Day / Night Mode Toggle Button */}
+      <button
+        type="button"
+        onClick={() => setIsDayMode((prev) => !prev)}
+        className="fixed top-20 right-6 z-40 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0b0912]/85 backdrop-blur-md border border-white/20 hover:border-amber-400/70 text-xs font-[family-name:var(--font-jetbrains-mono)] uppercase tracking-[0.16em] text-[#f4efe6] shadow-xl transition"
+      >
+        {isDayMode ? (
+          <>
+            <Moon className="w-4 h-4 text-purple-300" />
+            <span>Night Mode</span>
+          </>
+        ) : (
+          <>
+            <Sun className="w-4 h-4 text-amber-300" />
+            <span>Day Mode</span>
+          </>
+        )}
+      </button>
 
       {showPatternModal && (
         <PatternLockModal
@@ -483,6 +511,34 @@ export default function HomePage() {
           >
             <X className="w-4 h-4" />
             <span>Exit Mystery Room</span>
+          </button>
+        </div>
+      )}
+
+      {/* Animated 1st Room Guided Tour HUD */}
+      {firstRoomTour && (
+        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/90 backdrop-blur-lg border border-purple-500/45 shadow-2xl">
+          <div>
+            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-purple-300 uppercase">
+              AI &amp; CODING GUILD • ANIMATED ROOM TOUR
+            </div>
+            <h2 className="font-[family-name:var(--font-cinzel)] text-xl sm:text-2xl font-bold text-[#f4efe6] mt-1">
+              Exploring First Room
+            </h2>
+            <p className="text-xs text-white/65 mt-0.5">
+              Door opens → taking a round of the room → exiting &amp; closing door. Click any later 3D door to enter!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFirstRoomTour(false);
+              restoreScrollProgress(0.40);
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:bg-white/20 transition"
+          >
+            <X className="w-4 h-4" />
+            <span>Skip Tour</span>
           </button>
         </div>
       )}

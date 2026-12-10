@@ -25,6 +25,9 @@ interface NevermoreSceneProps {
   onOpenMysteryDoor: () => void;
   onClickTelevision: () => void;
   onClickPortraitShort: () => void;
+  firstRoomTour: boolean;
+  onFinishFirstRoomTour: () => void;
+  isDayMode: boolean;
 }
 
 interface PosterSpec {
@@ -880,6 +883,9 @@ export function NevermoreScene({
   onOpenMysteryDoor,
   onClickTelevision,
   onClickPortraitShort,
+  firstRoomTour,
+  onFinishFirstRoomTour,
+  isDayMode,
 }: NevermoreSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(scrollProgress);
@@ -903,6 +909,11 @@ export function NevermoreScene({
   const onOpenMysteryDoorRef = useRef(onOpenMysteryDoor);
   const onClickTelevisionRef = useRef(onClickTelevision);
   const onClickPortraitShortRef = useRef(onClickPortraitShort);
+  const firstRoomTourRef = useRef(firstRoomTour);
+  const onFinishFirstRoomTourRef = useRef(onFinishFirstRoomTour);
+  const isDayModeRef = useRef(isDayMode);
+  const tourStartMsRef = useRef(0);
+  const tourFinishedRef = useRef(false);
 
   const prevRoomRef = useRef<string | null>(null);
   const snapOnExitRef = useRef<(() => void) | null>(null);
@@ -951,6 +962,17 @@ export function NevermoreScene({
   useEffect(() => { onOpenMysteryDoorRef.current = onOpenMysteryDoor; }, [onOpenMysteryDoor]);
   useEffect(() => { onClickTelevisionRef.current = onClickTelevision; }, [onClickTelevision]);
   useEffect(() => { onClickPortraitShortRef.current = onClickPortraitShort; }, [onClickPortraitShort]);
+  useEffect(() => {
+    if (firstRoomTour && !firstRoomTourRef.current) {
+      tourStartMsRef.current = performance.now();
+      tourFinishedRef.current = false;
+    } else if (!firstRoomTour && firstRoomTourRef.current) {
+      snapOnExitRef.current?.();
+    }
+    firstRoomTourRef.current = firstRoomTour;
+  }, [firstRoomTour]);
+  useEffect(() => { onFinishFirstRoomTourRef.current = onFinishFirstRoomTour; }, [onFinishFirstRoomTour]);
+  useEffect(() => { isDayModeRef.current = isDayMode; }, [isDayMode]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1173,8 +1195,21 @@ export function NevermoreScene({
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
     const starMat = new THREE.PointsMaterial({ color: "#e2e8f0", size: 0.22, transparent: true, opacity: 0.8 });
-    scene.add(new THREE.Points(starGeo, starMat));
+    const starPoints = new THREE.Points(starGeo, starMat);
+    scene.add(starPoints);
     disposables.push(starGeo, starMat);
+
+    // Day Mode Sun & Daylight
+    const sunMat = new THREE.MeshBasicMaterial({ color: "#fde047" });
+    const sunGeo = new THREE.SphereGeometry(5.2, 24, 24);
+    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+    sunMesh.position.set(28, 42, -32);
+    sunMesh.visible = false;
+    scene.add(sunMesh);
+    const daySunLight = new THREE.DirectionalLight("#fffbeb", 0);
+    daySunLight.position.set(28, 48, 22);
+    scene.add(daySunLight);
+    disposables.push(sunMat, sunGeo);
 
     // Jagged 3D Sky Lightning Bolts
     const boltMat = new THREE.LineBasicMaterial({
@@ -2021,7 +2056,7 @@ export function NevermoreScene({
           1.58,
           720,
           464,
-          () => activeRoomRef.current === roomVideoClubId
+          () => activeRoomRef.current === roomVideoClubId || (roomVideoClubId === "ai-guild" && firstRoomTourRef.current)
         );
       }
     };
@@ -2786,10 +2821,12 @@ export function NevermoreScene({
 
       // Smoothly animate every Club Room Door opening & closing!
       const nowMs = performance.now();
+      const tourElapsedSec = firstRoomTourRef.current ? (nowMs - tourStartMsRef.current) / 1000 : 0;
       Object.entries(clubDoorPivots).forEach(([cid, pivot]) => {
         const isOpen =
           activeRoomRef.current === cid ||
           openingClubRef.current === cid ||
+          (cid === "ai-guild" && firstRoomTourRef.current && tourElapsedSec < 7.6) ||
           (doorHoldUntilRef.current[cid] ?? 0) > nowMs;
         const targetRot = isOpen ? -1.45 : 0;
         pivot.rotation.y += (targetRot - pivot.rotation.y) * 0.12;
@@ -2815,7 +2852,51 @@ export function NevermoreScene({
       }
 
       const roomId = activeRoomRef.current;
-      if (inMysteryRoomRef.current) {
+      if (firstRoomTourRef.current) {
+        const t = tourElapsedSec;
+        const tourPos = new THREE.Vector3();
+        const tourLook = new THREE.Vector3();
+
+        if (t < 0.9) {
+          // Phase 1: Face 1st room door as it swings open
+          const p = Math.min(1, t / 0.9);
+          tourPos.set(16, 2.55, -18.5 - p * 2.0);
+          tourLook.set(16, 2.6, -28);
+        } else if (t < 2.0) {
+          // Phase 2: Walk smoothly through the open doorway into room
+          const p = (t - 0.9) / 1.1;
+          tourPos.set(16, 2.55 + p * 0.55, -20.5 - p * 11.3);
+          tourLook.set(16, 2.7, -28 - p * 12.0);
+        } else if (t < 6.2) {
+          // Phase 3: Take a 360-degree round inside the room
+          const p = (t - 2.0) / 4.2;
+          const theta = p * Math.PI * 2;
+          tourPos.set(16 + Math.sin(theta) * 5.2, 3.1, -37 + Math.cos(theta) * 5.2);
+          tourLook.set(16 - Math.sin(theta) * 7.0, 2.8, -37 - Math.cos(theta) * 7.0);
+        } else if (t < 7.5) {
+          // Phase 4: Walk back out through the doorway into the corridor
+          const p = (t - 6.2) / 1.3;
+          tourPos.set(16, 3.1 - p * 0.55, -31.8 + p * 13.3);
+          tourLook.set(16 + p * 6.0, 2.6, -24 + p * 6.0);
+        } else {
+          // Phase 5: Door closes behind you in the corridor
+          tourPos.set(16, 2.55, -18.5);
+          tourLook.set(22, 2.55, -18);
+          if (t >= 8.2 && !tourFinishedRef.current) {
+            tourFinishedRef.current = true;
+            onFinishFirstRoomTourRef.current();
+          }
+        }
+
+        smoothCamPos.lerp(tourPos, 0.1);
+        smoothLookAt.lerp(tourLook, 0.1);
+        camera.position.copy(smoothCamPos);
+        camera.lookAt(smoothLookAt);
+        camLight.position.set(16, 5.2, -37);
+        hemi.intensity = isDayModeRef.current ? 1.85 : 1.35;
+        ambient.intensity = isDayModeRef.current ? 1.15 : 0.92;
+        camLight.intensity = 52;
+      } else if (inMysteryRoomRef.current) {
         // Smooth glide through Mystery Door into the 36x36 Big Mystery Room!
         const angle = clamped * Math.PI * 2;
         const targetPos = new THREE.Vector3(42 + Math.sin(angle) * 6.0, 9.6, -128 + Math.cos(angle) * 6.0);
@@ -2947,9 +3028,29 @@ export function NevermoreScene({
         mansionDoorPivotR.rotation.y = doorOpen * 1.45;
       }
 
-      // Sky lightning flash animation outside
+      // Day / Night Mode Sky, Sun, Moon & Lightning
+      const dayMode = isDayModeRef.current;
+      const targetBg = dayMode ? new THREE.Color("#87ceeb") : new THREE.Color("#070b14");
+      if (scene.background instanceof THREE.Color) {
+        scene.background.lerp(targetBg, 0.08);
+      }
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.color.lerp(dayMode ? new THREE.Color("#bae6fd") : new THREE.Color("#070b14"), 0.08);
+        scene.fog.density += ((dayMode ? 0.004 : 0.008) - scene.fog.density) * 0.08;
+      }
+      moon.visible = !dayMode;
+      moonHalo.visible = !dayMode;
+      starPoints.visible = !dayMode;
+      sunMesh.visible = dayMode;
+      daySunLight.intensity += ((dayMode ? 2.1 : 0) - daySunLight.intensity) * 0.08;
+      if (dayMode && !roomId && !inSecretRoomRef.current && !inMysteryRoomRef.current && !firstRoomTourRef.current) {
+        hemi.intensity += (1.95 - hemi.intensity) * 0.08;
+        ambient.intensity += (1.15 - ambient.intensity) * 0.08;
+      }
+
+      // Sky lightning flash animation outside (Night Mode only)
       const cycle = elapsed % 5.5;
-      const isFlashing = cycle > 5.15 && cycle < 5.38;
+      const isFlashing = !dayMode && cycle > 5.15 && cycle < 5.38;
       boltMat.opacity = isFlashing ? 0.95 : 0;
       lightningLight.intensity = isFlashing ? 4.5 : 0;
 
