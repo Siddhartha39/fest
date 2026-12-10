@@ -1902,10 +1902,31 @@ export function NevermoreScene({
 
     // East Wing (90° Right Turn: x = +6..+48, z = -12..-24)
     addHallSegment(27, 0, -18, 42, HALL_H, 12, { openWest: true, openNorth: true });
-    const eastNorthWall = new THREE.Mesh(new THREE.PlaneGeometry(30, HALL_H), wallMat);
-    eastNorthWall.position.set(21, HALL_H / 2, -24);
-    scene.add(eastNorthWall);
-    disposables.push(eastNorthWall.geometry);
+    // Split East Wing North Wall around Room 1 Doorway (x = 14.6..17.4, y = 0..4.8) so camera walks through real open doorway!
+    const eastNorthWallL = new THREE.Mesh(new THREE.PlaneGeometry(8.6, HALL_H), wallMat);
+    eastNorthWallL.position.set(10.3, HALL_H / 2, -24);
+    const eastNorthWallR = new THREE.Mesh(new THREE.PlaneGeometry(18.6, HALL_H), wallMat);
+    eastNorthWallR.position.set(26.7, HALL_H / 2, -24);
+    const eastNorthTransom = new THREE.Mesh(new THREE.PlaneGeometry(2.8, HALL_H - 4.8), wallMat);
+    eastNorthTransom.position.set(16, 4.8 + (HALL_H - 4.8) / 2, -24);
+    scene.add(eastNorthWallL, eastNorthWallR, eastNorthTransom);
+    disposables.push(eastNorthWallL.geometry, eastNorthWallR.geometry, eastNorthTransom.geometry);
+
+    // Connecting doorway tunnel between Corridor (z = -24) and Room 1 (z = -25)
+    const dTunnelFloor = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.0), floorMat);
+    dTunnelFloor.rotation.x = -Math.PI / 2;
+    dTunnelFloor.position.set(16, 0.01, -24.5);
+    const dTunnelCeil = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.0), ceilMat);
+    dTunnelCeil.rotation.x = Math.PI / 2;
+    dTunnelCeil.position.set(16, 4.8, -24.5);
+    const dTunnelJambL = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 4.8), trimStoneMat);
+    dTunnelJambL.rotation.y = Math.PI / 2;
+    dTunnelJambL.position.set(14.6, 2.4, -24.5);
+    const dTunnelJambR = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 4.8), trimStoneMat);
+    dTunnelJambR.rotation.y = -Math.PI / 2;
+    dTunnelJambR.position.set(17.4, 2.4, -24.5);
+    scene.add(dTunnelFloor, dTunnelCeil, dTunnelJambL, dTunnelJambR);
+    disposables.push(dTunnelFloor.geometry, dTunnelCeil.geometry, dTunnelJambL.geometry, dTunnelJambR.geometry);
 
     addChandelier(16, HALL_H, -18, 36);
     addChandelier(32, HALL_H, -18, 36);
@@ -2086,7 +2107,23 @@ export function NevermoreScene({
       });
       disposables.push(clubWallTex, clubWallMat);
 
-      addHallSegment(center.x, 0, center.z, 24, HALL_H, 24, { customWallMat: clubWallMat });
+      addHallSegment(center.x, 0, center.z, 24, HALL_H, 24, {
+        customWallMat: clubWallMat,
+        openSouth: idx === 0,
+      });
+      if (idx === 0) {
+        const r1SouthL = new THREE.Mesh(new THREE.PlaneGeometry(10.6, HALL_H), clubWallMat);
+        r1SouthL.rotation.y = Math.PI;
+        r1SouthL.position.set(9.3, HALL_H / 2, -25);
+        const r1SouthR = new THREE.Mesh(new THREE.PlaneGeometry(10.6, HALL_H), clubWallMat);
+        r1SouthR.rotation.y = Math.PI;
+        r1SouthR.position.set(22.7, HALL_H / 2, -25);
+        const r1SouthTransom = new THREE.Mesh(new THREE.PlaneGeometry(2.8, HALL_H - 4.8), clubWallMat);
+        r1SouthTransom.rotation.y = Math.PI;
+        r1SouthTransom.position.set(16, 4.8 + (HALL_H - 4.8) / 2, -25);
+        scene.add(r1SouthL, r1SouthR, r1SouthTransom);
+        disposables.push(r1SouthL.geometry, r1SouthR.geometry, r1SouthTransom.geometry);
+      }
       addChandelier(center.x, HALL_H, center.z, 48);
 
       const wallTransforms = [
@@ -2971,16 +3008,16 @@ export function NevermoreScene({
               targetLookAt.set(16, 2.6, -28);
             } else if (u < 0.30) {
               const p = (u - 0.15) / 0.15;
-              camPos.set(16, 2.55 + p * 0.55, -20.7 - p * 11.1);
+              camPos.set(16, 2.55 + p * 0.55, -20.7 - p * 11.8);
               targetLookAt.set(16, 2.7, -28 - p * 12.0);
             } else if (u < 0.72) {
               const p = (u - 0.30) / 0.42;
               const theta = p * Math.PI * 2;
-              camPos.set(16 + Math.sin(theta) * 5.2, 3.1, -37 + Math.cos(theta) * 5.2);
-              targetLookAt.set(16 - Math.sin(theta) * 7.0, 2.8, -37 - Math.cos(theta) * 7.0);
+              camPos.set(16 + Math.sin(theta) * 4.5, 3.1, -37 + Math.cos(theta) * 4.5);
+              targetLookAt.set(16 - Math.sin(theta) * 7.5, 2.8, -37 - Math.cos(theta) * 7.5);
             } else if (u < 0.87) {
               const p = (u - 0.72) / 0.15;
-              camPos.set(16, 3.1 - p * 0.55, -31.8 + p * 13.3);
+              camPos.set(16, 3.1 - p * 0.55, -32.5 + p * 14.0);
               targetLookAt.set(16 + p * 6.0, 2.6, -24 + p * 6.0);
             } else {
               const p = (u - 0.87) / 0.13;
@@ -3001,8 +3038,8 @@ export function NevermoreScene({
           onNearDoorRef.current(nearClub);
         }
 
-        smoothCamPos.lerp(camPos, 0.09);
-        smoothLookAt.lerp(targetLookAt, 0.065);
+        smoothCamPos.lerp(camPos, inFirstRoomScroll ? 0.15 : 0.09);
+        smoothLookAt.lerp(targetLookAt, inFirstRoomScroll ? 0.12 : 0.065);
         camera.position.set(
           smoothCamPos.x + mouse.x * 0.2,
           smoothCamPos.y - mouse.y * 0.12,
