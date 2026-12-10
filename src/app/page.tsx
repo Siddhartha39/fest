@@ -31,9 +31,7 @@ export default function HomePage() {
   const [mysteryOpen, setMysteryOpen] = useState(false);
   const [inMysteryRoom, setInMysteryRoom] = useState(false);
   const [mysteryMsg, setMysteryMsg] = useState<string | null>(null);
-  const [firstRoomTour, setFirstRoomTour] = useState(false);
   const [isDayMode, setIsDayMode] = useState(false);
-  const autoEnteredFirstRoomRef = useRef(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -114,27 +112,12 @@ export default function HomePage() {
     }
   };
 
-  const heroOpacity = activeRoom || firstRoomTour || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
-  const needsSwitch = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
+  const heroOpacity = activeRoom || inSecretRoom || inMysteryRoom ? 0 : Math.max(0, 1 - scrollProgress * 8);
+  const needsSwitch = !activeRoom && !inSecretRoom && !inMysteryRoom && !lightsOn && scrollProgress >= 0.20 && scrollProgress < 0.92;
   const switchMissed = needsSwitch && scrollProgress >= 0.30;
-  const inCorridor = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
-  const inBanquetHall = !activeRoom && !firstRoomTour && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
-
-  useEffect(() => {
-    if (
-      lightsOn &&
-      !activeRoom &&
-      !firstRoomTour &&
-      !inSecretRoom &&
-      !inMysteryRoom &&
-      !autoEnteredFirstRoomRef.current &&
-      scrollProgress >= 0.33 &&
-      scrollProgress <= 0.39
-    ) {
-      autoEnteredFirstRoomRef.current = true;
-      setFirstRoomTour(true);
-    }
-  }, [lightsOn, activeRoom, firstRoomTour, inSecretRoom, inMysteryRoom, scrollProgress]);
+  const inCorridor = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress > 0.14 && scrollProgress < 0.94;
+  const inFirstRoomScroll = inCorridor && scrollProgress >= 0.31 && scrollProgress <= 0.42;
+  const inBanquetHall = !activeRoom && !inSecretRoom && !inMysteryRoom && lightsOn && scrollProgress >= 0.85 && scrollProgress < 0.99;
 
   return (
     <div className="relative bg-[#050508] text-[#f4efe6]">
@@ -172,11 +155,8 @@ export default function HomePage() {
         onOpenMysteryDoor={handleOpenMysteryDoor}
         onClickTelevision={() => {}}
         onClickPortraitShort={() => {}}
-        firstRoomTour={firstRoomTour}
-        onFinishFirstRoomTour={() => {
-          setFirstRoomTour(false);
-          restoreScrollProgress(0.40);
-        }}
+        firstRoomTour={false}
+        onFinishFirstRoomTour={() => {}}
         isDayMode={isDayMode}
       />
 
@@ -515,31 +495,17 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Animated 1st Room Guided Tour HUD */}
-      {firstRoomTour && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/90 backdrop-blur-lg border border-purple-500/45 shadow-2xl">
-          <div>
-            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-purple-300 uppercase">
-              AI &amp; CODING GUILD • ANIMATED ROOM TOUR
+      {/* Scroll-Driven 1st Room Walkthrough Banner */}
+      {inFirstRoomScroll && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md pointer-events-none">
+          <div className="p-4 rounded-2xl bg-[#0b0912]/90 backdrop-blur-lg border border-purple-500/45 text-center shadow-2xl">
+            <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] text-purple-300 uppercase">
+              AI &amp; CODING GUILD • ROOM 1
             </div>
-            <h2 className="font-[family-name:var(--font-cinzel)] text-xl sm:text-2xl font-bold text-[#f4efe6] mt-1">
-              Exploring First Room
-            </h2>
-            <p className="text-xs text-white/65 mt-0.5">
-              Door opens → taking a round of the room → exiting &amp; closing door. Click any later 3D door to enter!
+            <p className="text-xs text-white/80 mt-1">
+              Scroll to walk inside, rotate 360° around the room, and exit through the door.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFirstRoomTour(false);
-              restoreScrollProgress(0.40);
-            }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.16em] hover:bg-white/20 transition"
-          >
-            <X className="w-4 h-4" />
-            <span>Skip Tour</span>
-          </button>
         </div>
       )}
 

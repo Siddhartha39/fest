@@ -2056,7 +2056,9 @@ export function NevermoreScene({
           1.58,
           720,
           464,
-          () => activeRoomRef.current === roomVideoClubId || (roomVideoClubId === "ai-guild" && firstRoomTourRef.current)
+          (c) =>
+            activeRoomRef.current === roomVideoClubId ||
+            (roomVideoClubId === "ai-guild" && lightsOnRef.current && c >= 0.31 && c <= 0.42)
         );
       }
     };
@@ -2821,12 +2823,24 @@ export function NevermoreScene({
 
       // Smoothly animate every Club Room Door opening & closing!
       const nowMs = performance.now();
-      const tourElapsedSec = firstRoomTourRef.current ? (nowMs - tourStartMsRef.current) / 1000 : 0;
+      const inFirstRoomScroll = isLit && !activeRoomRef.current && !inSecretRoomRef.current && !inMysteryRoomRef.current && clamped >= 0.31 && clamped <= 0.42;
+      const firstRoomU = inFirstRoomScroll ? (clamped - 0.31) / 0.11 : 0;
+      const firstRoomDoorRatio = !inFirstRoomScroll
+        ? 0
+        : firstRoomU < 0.15
+        ? firstRoomU / 0.15
+        : firstRoomU <= 0.87
+        ? 1
+        : Math.max(0, 1 - (firstRoomU - 0.87) / 0.13);
+
       Object.entries(clubDoorPivots).forEach(([cid, pivot]) => {
+        if (cid === "ai-guild" && inFirstRoomScroll) {
+          pivot.rotation.y += (-1.45 * firstRoomDoorRatio - pivot.rotation.y) * 0.16;
+          return;
+        }
         const isOpen =
           activeRoomRef.current === cid ||
           openingClubRef.current === cid ||
-          (cid === "ai-guild" && firstRoomTourRef.current && tourElapsedSec < 7.6) ||
           (doorHoldUntilRef.current[cid] ?? 0) > nowMs;
         const targetRot = isOpen ? -1.45 : 0;
         pivot.rotation.y += (targetRot - pivot.rotation.y) * 0.12;
@@ -2852,51 +2866,7 @@ export function NevermoreScene({
       }
 
       const roomId = activeRoomRef.current;
-      if (firstRoomTourRef.current) {
-        const t = tourElapsedSec;
-        const tourPos = new THREE.Vector3();
-        const tourLook = new THREE.Vector3();
-
-        if (t < 0.9) {
-          // Phase 1: Face 1st room door as it swings open
-          const p = Math.min(1, t / 0.9);
-          tourPos.set(16, 2.55, -18.5 - p * 2.0);
-          tourLook.set(16, 2.6, -28);
-        } else if (t < 2.0) {
-          // Phase 2: Walk smoothly through the open doorway into room
-          const p = (t - 0.9) / 1.1;
-          tourPos.set(16, 2.55 + p * 0.55, -20.5 - p * 11.3);
-          tourLook.set(16, 2.7, -28 - p * 12.0);
-        } else if (t < 6.2) {
-          // Phase 3: Take a 360-degree round inside the room
-          const p = (t - 2.0) / 4.2;
-          const theta = p * Math.PI * 2;
-          tourPos.set(16 + Math.sin(theta) * 5.2, 3.1, -37 + Math.cos(theta) * 5.2);
-          tourLook.set(16 - Math.sin(theta) * 7.0, 2.8, -37 - Math.cos(theta) * 7.0);
-        } else if (t < 7.5) {
-          // Phase 4: Walk back out through the doorway into the corridor
-          const p = (t - 6.2) / 1.3;
-          tourPos.set(16, 3.1 - p * 0.55, -31.8 + p * 13.3);
-          tourLook.set(16 + p * 6.0, 2.6, -24 + p * 6.0);
-        } else {
-          // Phase 5: Door closes behind you in the corridor
-          tourPos.set(16, 2.55, -18.5);
-          tourLook.set(22, 2.55, -18);
-          if (t >= 8.2 && !tourFinishedRef.current) {
-            tourFinishedRef.current = true;
-            onFinishFirstRoomTourRef.current();
-          }
-        }
-
-        smoothCamPos.lerp(tourPos, 0.1);
-        smoothLookAt.lerp(tourLook, 0.1);
-        camera.position.copy(smoothCamPos);
-        camera.lookAt(smoothLookAt);
-        camLight.position.set(16, 5.2, -37);
-        hemi.intensity = isDayModeRef.current ? 1.85 : 1.35;
-        ambient.intensity = isDayModeRef.current ? 1.15 : 0.92;
-        camLight.intensity = 52;
-      } else if (inMysteryRoomRef.current) {
+      if (inMysteryRoomRef.current) {
         // Smooth glide through Mystery Door into the 36x36 Big Mystery Room!
         const angle = clamped * Math.PI * 2;
         const targetPos = new THREE.Vector3(42 + Math.sin(angle) * 6.0, 9.6, -128 + Math.cos(angle) * 6.0);
@@ -2992,11 +2962,32 @@ export function NevermoreScene({
           const targetCamIntensity = 52 + Math.sin(elapsed * 8) * 2.5;
           camLight.intensity += (targetCamIntensity - camLight.intensity) * 0.12;
 
-          // Smooth camera tilt toward each Club Room Door as we pass it
-          if (clamped >= 0.32 && clamped <= 0.39) {
-            targetLookAt.set(16, 2.6, -23.85);
-            nearClub = "ai-guild";
-          } else if (clamped >= 0.41 && clamped <= 0.48) {
+          // Scroll-driven realistic walkthrough of Room 1 (AI & Coding Guild): door opens -> enter -> 360° round on scroll -> exit -> door closes!
+          if (inFirstRoomScroll) {
+            const u = firstRoomU;
+            if (u < 0.15) {
+              const p = u / 0.15;
+              camPos.set(16, 2.55, -18.5 - p * 2.2);
+              targetLookAt.set(16, 2.6, -28);
+            } else if (u < 0.30) {
+              const p = (u - 0.15) / 0.15;
+              camPos.set(16, 2.55 + p * 0.55, -20.7 - p * 11.1);
+              targetLookAt.set(16, 2.7, -28 - p * 12.0);
+            } else if (u < 0.72) {
+              const p = (u - 0.30) / 0.42;
+              const theta = p * Math.PI * 2;
+              camPos.set(16 + Math.sin(theta) * 5.2, 3.1, -37 + Math.cos(theta) * 5.2);
+              targetLookAt.set(16 - Math.sin(theta) * 7.0, 2.8, -37 - Math.cos(theta) * 7.0);
+            } else if (u < 0.87) {
+              const p = (u - 0.72) / 0.15;
+              camPos.set(16, 3.1 - p * 0.55, -31.8 + p * 13.3);
+              targetLookAt.set(16 + p * 6.0, 2.6, -24 + p * 6.0);
+            } else {
+              const p = (u - 0.87) / 0.13;
+              camPos.set(16 + p * 4.0, 2.55, -18.5);
+              targetLookAt.set(24, 2.55, -18);
+            }
+          } else if (clamped >= 0.43 && clamped <= 0.49) {
             targetLookAt.set(30, 2.6, -12.15);
             nearClub = "robotics-lab";
           } else if (clamped >= 0.54 && clamped <= 0.61) {
